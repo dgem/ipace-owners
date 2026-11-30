@@ -36,6 +36,8 @@ values.MEMBER_STORY_MEDIA_BUCKET = process.env.MEMBER_STORY_MEDIA_BUCKET || "";
 try {
   const featureAccess = JSON.parse(process.env.FEATURE_ACCESS || process.env.MEMBER_FEATURE_ACCESS || "{}");
   if (!featureAccess || Array.isArray(featureAccess) || typeof featureAccess !== "object") throw new Error();
+  delete featureAccess["member-experiences"];
+  if (!Object.hasOwn(featureAccess, "owners-stories")) featureAccess["owners-stories"] = "admin,early-adopter";
   values.FEATURE_ACCESS = JSON.stringify(featureAccess);
   // Retain the old name while deployments roll forward from existing settings.
   values.MEMBER_FEATURE_ACCESS = JSON.stringify(featureAccess);

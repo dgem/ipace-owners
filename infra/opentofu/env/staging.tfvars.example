@@ -9,15 +9,13 @@ campaign_media_work_retention_days = 30
 instagram_publishing_enabled = false
 
 feature_access = {
-  member-experiences      = "all"
+  owners-stories = "admin,early-adopter"
   merchandise             = "unauthenticated"
 }
 
 # OpenTofu resolves these addresses to Firebase UIDs and reconciles only the
 # listed custom role. Add invited early adopters here after they have signed in.
-firebase_role_users = {
-  early-adopter = []
-}
+firebase_role_users = {}
 # instagram_user_id          = "17841400000000000"
 # instagram_graph_api_version = "vNN.0"
 
@@ -39,12 +37,8 @@ firebase_project_display_name = "I-PACE Owners Staging"
 github_owner = "dgem"
 github_repo  = "ipace-owners"
 
-# dan@kanzi.co.uk is always included by the shared module and resolved to this
-# environment's UID after sign-in. Add any further admins here; the set is authoritative.
+# Set FIREBASE_ADMIN_USERS_STAGING in .env as the complete comma-separated list.
 manage_firebase_admins = true
-firebase_admin_users = {
-  # another_admin = "person@example.org"
-}
 
 allowed_origins = "https://stage.ipace-owners.org,http://localhost:8080,http://localhost:5000"
 site_url        = "https://stage.ipace-owners.org/member/account/"

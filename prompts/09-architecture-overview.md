@@ -108,7 +108,7 @@ the retired hosting or Function platform.
    reported failure without logging an email address, token, UID, URL, or browser exception.
 
 OpenTofu reconciles the authoritative Firebase administrator emails through a tested Identity
-Platform API bridge. The shared module always includes `dan@kanzi.co.uk`, resolves email to the
+Platform API bridge. The complete environment-provided administrator list resolves email to the
 environment-specific UID, preserves unrelated custom claims, and revokes only admin access from
 users removed from the desired set. A configured user must already exist in Firebase Auth.
 
@@ -145,6 +145,8 @@ header.
 | `GET /api/member-data` | `MemberData` | Member | Return the signed-in user's generated snapshot. |
 | `GET /api/member-export?format=csv\|xlsx` | `MemberExport` | Member | Download account records and member experiences as five CSV datasets in a ZIP or a six-sheet Excel workbook. |
 | `GET /api/member/features` | `MemberFeatures` | Public feature metadata | Accept an optional Firebase ID token and resolve configured `admin`, `early-adopter`, signed-in `all`, and public audiences; member-data APIs still require sign-in. |
+| `GET /api/public-survey-results` | `PublicSurveyResults` | Public | Return published aggregate survey results without individual responses. |
+| `POST /api/admin/feature-testers` | `AdminFeatureTesterApproval` | Admin | Approve or revoke the early-adopter role while preserving unrelated claims. |
 | `GET/POST /api/member/notifications` | `MemberNotifications` | Member | List versioned notices dismissed by this member or persist one dismissal. |
 | `GET/POST /api/member/stories` | `MemberStories` | Member | Check eligibility, list owned evidence and save or submit a member experience. |
 | `POST /api/member/story-upload` | `MemberStoryUpload` | Member | Reserve bounded private media and return an expiring signed upload URL. |

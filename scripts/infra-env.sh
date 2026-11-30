@@ -24,7 +24,7 @@ case "${environment}" in
 	*) secret_suffix="" ;;
 esac
 if [[ -n "${secret_suffix}" ]]; then
-	for secret_name in VIN_PEPPER RESEND_API_KEY IDEAL_POSTCODES_API_KEY INSTAGRAM_ACCESS_TOKEN PRINTIFY_API_TOKEN STRIPE_SECRET_KEY; do
+	for secret_name in FIREBASE_ADMIN_USERS VIN_PEPPER RESEND_API_KEY IDEAL_POSTCODES_API_KEY INSTAGRAM_ACCESS_TOKEN PRINTIFY_API_TOKEN STRIPE_SECRET_KEY; do
 		scoped_name="${secret_name}_${secret_suffix}"
 		scoped_value="${!scoped_name:-}"
 		if [[ -n "${scoped_value}" ]]; then
@@ -179,6 +179,9 @@ case "${action}" in
 		;;
 	apply)
 		show_config
+		if ! grep -Eq '^[[:space:]]*manage_firebase_admins[[:space:]]*=[[:space:]]*false([[:space:]]*(#.*)?)?$' "${tfvars_path}"; then
+			[[ -n "${FIREBASE_ADMIN_USERS:-}" ]] || fail "The ${environment} FIREBASE_ADMIN_USERS value must contain at least one administrator when admin management is enabled"
+		fi
 		ensure_auth
 		ensure_init
 		ensure_workspace

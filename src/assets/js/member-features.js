@@ -3,6 +3,7 @@
 
   var state = null;
   var loading = null;
+  var generation = 0;
 
   function token() {
     return Promise.resolve(window.ipaceIdentityReadyPromise).then(function () {
@@ -20,14 +21,12 @@
   }
 
   function load(force) {
-    if (state && !force) return Promise.resolve(state);
     if (loading && !force) return loading;
+    if (state && !force) return Promise.resolve(state);
+    var currentGeneration = ++generation;
     loading = token().then(function (idToken) {
-      var headers = {};
-      if (idToken) {
-        headers.Authorization = 'Bearer ' + idToken;
-        if (window.ipaceAuthHeaders) headers = window.ipaceAuthHeaders(headers);
-      }
+      var headers = idToken ? { Authorization: 'Bearer ' + idToken } : {};
+      if (window.ipaceAuthHeaders) headers = window.ipaceAuthHeaders(headers);
       return fetch('/api/member/features', { headers: headers }).then(function (response) {
         if (!response.ok) return {};
         return response.json().then(function (data) { return data.features || {}; });
@@ -35,6 +34,7 @@
     }).catch(function () {
       return {};
     }).then(function (features) {
+      if (currentGeneration !== generation) return state || {};
       state = features;
       loading = null;
       apply();
@@ -52,9 +52,10 @@
     return load(false);
   };
 
-  document.addEventListener('member:data', function () { load(false); });
+  document.addEventListener('member:data', function () { load(true); });
+  document.addEventListener('identity:ready', function () { load(false); });
   document.addEventListener('identity:login', function () { load(true); });
-  document.addEventListener('identity:logout', function () { state = null; loading = null; load(true); });
+  document.addEventListener('identity:logout', function () { generation++; state = null; loading = null; apply(); load(false); });
   apply();
-  token().then(function () { load(false); });
+  load(false);
 }());

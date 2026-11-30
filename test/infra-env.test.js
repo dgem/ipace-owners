@@ -1,8 +1,9 @@
 const assert = require('node:assert/strict');
 const { spawnSync } = require('node:child_process');
-const { resolve } = require('node:path');
+const { resolve, join } = require('node:path');
 const { test } = require('node:test');
-const { readFileSync } = require('node:fs');
+const { readFileSync, mkdtempSync, mkdirSync, copyFileSync, writeFileSync, rmSync } = require('node:fs');
+const { tmpdir } = require('node:os');
 
 const repoRoot = resolve(__dirname, '..');
 const scriptPath = resolve(repoRoot, 'scripts/infra-env.sh');
@@ -71,6 +72,41 @@ test('local infra commands source only ignored environment-scoped application an
   assert.match(example, /STRIPE_SECRET_KEY_PRODUCTION=sk_live_/);
   assert.match(example, /generated\/reconciled during `make infra-apply`/);
   assert.doesNotMatch(example, /(?:PRINTIFY|STRIPE)_WEBHOOK_SECRET_(?:STAGING|PRODUCTION)/);
+});
+
+test('local infrastructure selects the administrator list for the requested environment', function () {
+  const root = mkdtempSync(join(tmpdir(), 'infra-admin-env-'));
+  try {
+    mkdirSync(join(root, 'scripts'), { recursive: true });
+    mkdirSync(join(root, 'infra/opentofu/env'), { recursive: true });
+    mkdirSync(join(root, 'bin'));
+    copyFileSync(scriptPath, join(root, 'scripts/infra-env.sh'));
+    writeFileSync(join(root, '.env'), 'FIREBASE_ADMIN_USERS_STAGING=stage@example.org\nFIREBASE_ADMIN_USERS_PRODUCTION=prod@example.org\n');
+    for (const environment of ['staging', 'production']) {
+      writeFileSync(join(root, 'infra/opentofu/env', environment + '.tfvars'), `environment = "${environment}"\n`);
+    }
+    writeFileSync(join(root, 'bin/gcloud'), '#!/bin/bash\nexit 0\n', { mode: 0o755 });
+    writeFileSync(join(root, 'bin/tofu'), '#!/bin/bash\nif [[ "$*" == *"workspace show"* ]]; then echo "$ENV"; fi\nif [[ "$*" == *" apply "* ]]; then printf %s "$FIREBASE_ADMIN_USERS" > "$RESULT_PATH"; fi\n', { mode: 0o755 });
+    for (const [environment, expected] of [['staging', 'stage@example.org'], ['production', 'prod@example.org']]) {
+      const resultPath = join(root, 'result');
+      const env = { ...process.env, PATH: join(root, 'bin') + ':' + process.env.PATH, ENV: environment, TFVARS: '', RESULT_PATH: resultPath };
+      delete env.FIREBASE_ADMIN_USERS_STAGING;
+      delete env.FIREBASE_ADMIN_USERS_PRODUCTION;
+      const result = spawnSync(join(root, 'scripts/infra-env.sh'), ['apply'], { cwd: root, encoding: 'utf8', env });
+      assert.equal(result.status, 0, result.stderr);
+      assert.equal(readFileSync(resultPath, 'utf8'), expected);
+      assert.doesNotMatch(result.stdout + result.stderr, /example\.org/);
+    }
+    writeFileSync(join(root, '.env'), '');
+    const env = { ...process.env, PATH: join(root, 'bin') + ':' + process.env.PATH, ENV: 'staging', TFVARS: '', RESULT_PATH: join(root, 'result') };
+    delete env.FIREBASE_ADMIN_USERS;
+    delete env.FIREBASE_ADMIN_USERS_STAGING;
+    const result = spawnSync(join(root, 'scripts/infra-env.sh'), ['apply'], { cwd: root, encoding: 'utf8', env });
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /must contain at least one administrator/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
 
 test('OpenTofu invokes a local webhook reconciler without placing provider secrets in state', function () {

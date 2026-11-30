@@ -237,7 +237,7 @@ session automation, automatic navigation, messaging, posting or Facebook-content
 
 OpenTofu must reconcile the authoritative Firebase administrator email set through the Identity
 Platform API because the Google provider has no Firebase Auth user data source. The shared module
-always includes `dan@kanzi.co.uk`; additional admins come from environment configuration. Resolve
+takes the complete administrator list from the environment without a hard-coded default. Resolve
 emails to per-environment UIDs, preserve unrelated claims, grant `admin: true`, remove only admin
 access from removed users, and fail closed for missing accounts or an empty desired set.
 Signed-in administrators receive desktop and mobile navigation to `/admin/` only after
@@ -294,7 +294,9 @@ vehicle creation and vehicle editing. Keep United Kingdom as the default.
 
 | `GET /api/member-data` | Member | Return only that UID's private member snapshot. |
 | `GET /api/member-export?format=csv\|xlsx` | Member | Return a private no-store ZIP of five CSV datasets or a formatted six-sheet Excel workbook built from only that UID's account records and member experiences; omit internal IDs/hashes, private editorial data and storage object names, and neutralise spreadsheet formulas. |
-| `GET /api/member/features` | Public feature metadata | Accept an optional ID token and return booleans for configured features using `admin`, `early-adopter`, signed-in `all`, `public`/`anonymous`/`unauthenticated`, and `off` audiences. Admins always bypass feature rules. Member-data APIs must still require sign-in and apply their feature rule server-side. |
+| `GET /api/member/features` | Public feature metadata | Accept an optional ID token and return booleans for configured features using `admin`, `early-adopter`, signed-in `all`, `public`/`anonymous`/`unauthenticated`, and `off` audiences. Admins bypass merchandise rules; stories follow their explicit rule. Member-data APIs must still require sign-in and apply their feature rule server-side. |
+| `GET /api/public-survey-results` | Public | Return published aggregate survey results without individual responses. |
+| `POST /api/admin/feature-testers` | Admin | Approve or revoke the early-adopter role, preserving unrelated claims. |
 | `GET/POST /api/member/notifications` | Member | Return versioned notification IDs dismissed by that UID or store one validated dismissal. Survey IDs are survey-specific so new surveys remain visible. |
 | `GET/POST /api/member/stories` | Member | Return story eligibility and owned evidence records, save drafts, and submit a consented story linked only to the member's vehicle records. |
 | `POST /api/member/story-upload` and `/api/member/story-upload-complete` | Member | Reserve bounded private media, issue a short-lived upload URL, then verify and promote the object. |
@@ -445,11 +447,11 @@ The optional `SEED_NEXT_STEPS_SURVEY` flag creates the October survey automatica
 authenticated survey access. `NEXT_STEPS_SURVEY_STATUS` is `published` in staging and `draft` in
 production, preserving an explicit production publication decision.
 `FEATURE_ACCESS` is a JSON object mapping feature names to comma-separated audiences: `admin`,
-`early-adopter`, `all` (signed-in), `public`/`anonymous`/`unauthenticated`, or `off`. Admin claims bypass feature
+`early-adopter`, `all` (signed-in), `public`/`anonymous`/`unauthenticated`, or `off`. Admin claims bypass merchandise
 rules. OpenTofu manages named custom roles from `firebase_role_users`, preserving unrelated claims;
 users must exist in Firebase Auth before apply and refresh their token after role assignments.
-Staging sets `member-experiences` to `all` and `merchandise` to `unauthenticated`. Production restricts
-both to `early-adopter` (admins always bypass). Main navigation and the storefront use the
+Both environments default `owners-stories` to `admin,early-adopter`. Staging sets `merchandise`
+to `unauthenticated`; production restricts it to admins and early adopters. Main navigation and the storefront use the
 resolved feature response, and catalogue, quote, checkout and order-status endpoints enforce the
 Merchandise audience. Provider webhook endpoints remain accessible and signature-validated.
 Optional Instagram publishing additionally uses secret `INSTAGRAM_ACCESS_TOKEN` and non-secret

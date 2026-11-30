@@ -2,23 +2,12 @@ import { execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 
 export function parseAdminUsers(value) {
-  let users;
-  try {
-    users = JSON.parse(String(value || "{}"));
-  } catch {
-    throw new Error("FIREBASE_ADMIN_USERS_JSON must be a JSON object of labels to email addresses");
-  }
-  if (!users || Array.isArray(users) || typeof users !== "object") {
-    throw new Error("FIREBASE_ADMIN_USERS_JSON must be a JSON object of labels to email addresses");
-  }
-
-  const entries = Object.entries(users);
-  if (entries.length === 0) {
-    throw new Error("Refusing to manage Firebase admins with an empty desired set");
-  }
-
+  const input = String(value || "").trim();
+  if (!input) throw new Error("Refusing to manage Firebase admins with an empty desired set");
+  const users = {};
   const seen = new Set();
-  for (const [label, rawEmail] of entries) {
+  for (const [index, rawEmail] of input.split(",").entries()) {
+    const label = `entry ${index + 1}`;
     const email = String(rawEmail || "").trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
       throw new Error(`Firebase admin ${label} has an invalid email address`);
@@ -101,7 +90,7 @@ export function buildAdminUpdates(users, desiredAdminUsers, desiredRoleUsers = {
     const current = parseClaims(user);
     const next = { ...current };
     const managedRoles = Array.isArray(current.managedRoles) ? current.managedRoles.filter((role) => typeof role === "string") : [];
-    const configuredRoles = new Set([...managedRoles, ...Object.keys(desiredRoleUsers)]);
+    const configuredRoles = new Set(Object.keys(desiredRoleUsers));
     let roles = Array.isArray(current.roles) ? current.roles.filter((role) => !configuredRoles.has(role)) : [];
     const currentlyAdmin = current.admin === true || roles.includes("admin");
     const shouldBeAdmin = desiredUids.has(user.localId);
@@ -119,7 +108,7 @@ export function buildAdminUpdates(users, desiredAdminUsers, desiredRoleUsers = {
     const nextRoles = [...new Set([...roles, ...assignedRoles])].sort();
     if (nextRoles.length) next.roles = nextRoles;
     else delete next.roles;
-    const nextManagedRoles = Object.keys(desiredRoleUsers).sort();
+    const nextManagedRoles = [...new Set([...managedRoles.filter((role) => !configuredRoles.has(role)), ...configuredRoles])].sort();
     if (nextManagedRoles.length) next.managedRoles = nextManagedRoles;
     else delete next.managedRoles;
 
@@ -156,7 +145,7 @@ async function listUsers(projectId, headers) {
 async function main() {
   const projectId = String(process.env.GCP_PROJECT_ID || "").trim();
   if (!projectId) throw new Error("GCP_PROJECT_ID is required");
-  const desiredAdminUsers = parseAdminUsers(process.env.FIREBASE_ADMIN_USERS_JSON);
+  const desiredAdminUsers = parseAdminUsers(process.env.FIREBASE_ADMIN_USERS);
   const desiredRoleUsers = parseRoleUsers(process.env.FIREBASE_ROLE_USERS_JSON);
   const token = execFileSync("gcloud", ["auth", "print-access-token"], { encoding: "utf8" }).trim();
   const headers = {

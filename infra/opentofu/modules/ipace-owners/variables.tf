@@ -131,15 +131,9 @@ variable "firebase_auth_authorized_domains" {
 }
 
 variable "manage_firebase_admins" {
-  description = "Whether OpenTofu reconciles the authoritative Firebase administrator set. The required project owner is always included."
+  description = "Whether OpenTofu reconciles the administrator set supplied through FIREBASE_ADMIN_USERS."
   type        = bool
   default     = true
-}
-
-variable "firebase_admin_users" {
-  description = "Additional administrator labels mapped to Firebase Auth email addresses. The reconciler resolves environment-specific UIDs."
-  type        = map(string)
-  default     = {}
 }
 
 variable "firebase_role_users" {

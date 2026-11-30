@@ -12,11 +12,8 @@ locals {
   firebase_auth_email_script        = abspath("${path.module}/../../../../scripts/configure-firebase-auth-email.mjs")
   firebase_admins_script            = abspath("${path.module}/../../../../scripts/reconcile-firebase-admins.mjs")
   firebase_role_users               = var.firebase_role_users
-  firebase_admin_users = merge(var.firebase_admin_users, {
-    dan = "dan@kanzi.co.uk"
-  })
-  production_data_protection = var.environment == "production"
-  firestore_backup_retention = "8467200s" # 14 weeks, the Firestore scheduled-backup maximum.
+  production_data_protection        = var.environment == "production"
+  firestore_backup_retention        = "8467200s" # 14 weeks, the Firestore scheduled-backup maximum.
   firebase_auth_authorized_domains = distinct(compact(concat([
     local.email_continue_host,
     "${var.project_id}.firebaseapp.com",
@@ -164,7 +161,7 @@ resource "terraform_data" "firebase_admins" {
 
   triggers_replace = [
     var.project_id,
-    jsonencode(local.firebase_admin_users),
+    timestamp(),
     jsonencode(local.firebase_role_users),
     filesha256(local.firebase_admins_script),
   ]
@@ -173,9 +170,8 @@ resource "terraform_data" "firebase_admins" {
     command = "node ${local.firebase_admins_script}"
 
     environment = {
-      GCP_PROJECT_ID            = var.project_id
-      FIREBASE_ADMIN_USERS_JSON = jsonencode(local.firebase_admin_users)
-      FIREBASE_ROLE_USERS_JSON  = jsonencode(local.firebase_role_users)
+      GCP_PROJECT_ID           = var.project_id
+      FIREBASE_ROLE_USERS_JSON = jsonencode(local.firebase_role_users)
     }
   }
 
@@ -270,7 +266,7 @@ resource "google_storage_bucket" "member_story_media" {
   }
 
   cors {
-    origin          = distinct(compact([for origin in concat([var.site_url], split(",", var.allowed_origins)) : trimspace(origin)]))
+    origin          = distinct(compact([for origin in concat(split(",", var.allowed_origins), [regex("^https?://[^/]+", var.site_url)]) : trimspace(origin)]))
     method          = ["GET", "HEAD", "PUT"]
     response_header = ["Content-Type", "ETag"]
     max_age_seconds = 3600

@@ -9,6 +9,7 @@ import (
 )
 
 var memberFeaturesOptionalUser = optionalUser
+var memberFeaturesRequireUser = requireUser
 var featureAudienceOptionalUser = optionalFeatureUser
 
 func optionalFeatureUser(ctx context.Context, r *http.Request) (*firebaseUser, error) {
@@ -23,7 +24,7 @@ func optionalFeatureUser(ctx context.Context, r *http.Request) (*firebaseUser, e
 }
 
 func featureEnabledForUser(name string, user *firebaseUser) bool {
-	if isAdmin(user) {
+	if name == "merchandise" && isAdmin(user) {
 		return true
 	}
 	raw := strings.TrimSpace(os.Getenv("FEATURE_ACCESS"))
@@ -53,10 +54,6 @@ func featureEnabledForUser(name string, user *firebaseUser) bool {
 			}
 		case "off", "":
 			continue
-		case "early-adopter":
-			if userHasRole(user, role) || (name == "member-experiences" && userHasRole(user, "member-experiences-preview")) {
-				return true
-			}
 		default:
 			if userHasRole(user, role) {
 				return true
@@ -114,7 +111,7 @@ func MemberFeatures(w http.ResponseWriter, r *http.Request) {
 	features := make(map[string]bool, len(access)+2)
 	// Admins bypass feature rules, so the browser must learn about known gated
 	// features even when an older environment has not configured them yet.
-	for _, name := range []string{"member-experiences", "merchandise"} {
+	for _, name := range []string{"owners-stories", "merchandise"} {
 		if _, exists := access[name]; !exists {
 			access[name] = ""
 		}

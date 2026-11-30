@@ -156,12 +156,6 @@ variable "manage_firebase_admins" {
   default     = true
 }
 
-variable "firebase_admin_users" {
-  description = "Additional administrator labels mapped to Firebase Auth email addresses."
-  type        = map(string)
-  default     = {}
-}
-
 variable "manage_firebase_auth_email_templates" {
   description = "Whether OpenTofu manages supported Firebase Auth email settings and sender-domain verification."
   type        = bool

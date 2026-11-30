@@ -889,16 +889,10 @@ email hash.
 
 ### Admin role assignment
 
-OpenTofu manages the authoritative Firebase administrator set. The shared module always
-includes `dan@kanzi.co.uk`; additional administrators are labels mapped to email addresses in
-the environment configuration:
-
-```hcl
-manage_firebase_admins = true
-firebase_admin_users = {
-  another_admin = "person@example.org"
-}
-```
+OpenTofu manages the authoritative Firebase administrator set using the complete comma-separated
+`FIREBASE_ADMIN_USERS_STAGING` or `FIREBASE_ADMIN_USERS_PRODUCTION` environment value. No
+administrator is hard-coded or stored in OpenTofu state. The local wrapper loads the selected
+environment value from `.env`, and reconciliation fails closed for an empty set.
 
 The Google provider has no Firebase Auth user data source. During apply, the tested
 `scripts/reconcile-firebase-admins.mjs` bridge lists Identity Platform accounts, resolves each
@@ -918,7 +912,7 @@ action beside the menu toggle as well as the full-width action inside the drawer
 when authentication succeeds.
 
 Disabling `manage_firebase_admins` stops reconciliation but does not revoke existing claims.
-Remove unwanted administrators from the map and apply before disabling management.
+Remove unwanted administrators from the environment list and apply before disabling management.
 
 The same OpenTofu reconciliation can assign named Firebase custom roles to invited accounts.
 Users must have completed sign-in in that Firebase environment before apply:
@@ -940,13 +934,13 @@ assignment changes, the user should sign out and back in to refresh their ID tok
 Feature audiences are configured per environment through the non-secret `feature_access` map
 (sent to Functions as `FEATURE_ACCESS`). Comma-separated values combine access groups: `admin`,
 `early-adopter`, `all` (any signed-in user), `public` / `anonymous` / `unauthenticated` (signed-in or not), and `off`.
-Administrators always bypass feature rules. OpenTofu-managed early adopters receive the
+Administrators bypass merchandise rules; stories follow their configured rule. Early adopters receive the
 `early-adopter` value in the Firebase token's `roles` claim. Staging makes Merchandise public
 for preview; production gates it to admins and early adopters until launch. The storefront
 catalogue, quote, checkout, and order-status APIs enforce the same audience. Stripe and Printify
 webhook callbacks remain public for provider delivery and validate their signatures separately.
 When production is ready to open, change `feature_access.merchandise` to `public` and apply the
-production environment; keep `member-experiences` on its own audience rule.
+production environment; keep `owners-stories` on its own audience rule.
 
 Member Experiences remains a signed-in feature: production limits it to admins and early
 adopters, while staging enables it for all members. The feature discovery endpoint
@@ -1014,6 +1008,12 @@ the deployment value to enable lookup; without it, manual entry works.
 - `instagram-campaigns.js` — admin-only asynchronous Veo generation, full-media review, and
   durable draft/history, insight display, and exact-confirmation Instagram publishing
 - `admin-campaign-summary.js` — admin-only email, Instagram, and Facebook capability summary
+- `admin-feature-testers.js` — administrator approval of early-adopter access
+- `story-renderer.js` — shared story Markdown and media rendering
+- `public-survey-results.js` — public aggregate survey results
+
+`POST /api/admin/feature-testers` approves or revokes early-adopter access while preserving unrelated claims.
+`GET /api/public-survey-results` serves published aggregate survey results.
 - `marketing-messages.js` — admin-only marketing-message preview, masked delivery ledger, and exact-confirmation resumable batch delivery
 - `public-stats.js` — homepage and evidence-dashboard aggregate rendering
 - `survey-participation.js` — public September survey participation count, retaining the dated fallback when unavailable
