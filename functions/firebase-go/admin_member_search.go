@@ -191,7 +191,7 @@ func AdminMemberSearch(w http.ResponseWriter, r *http.Request) {
 			}
 			user, e := resolveFeatureTester(r.Context(), client, featureTesterApprovalRequest{UID: page[i].IdentityUserID, Email: page[i].Email})
 			if e == nil {
-				approved := userHasRole(&firebaseUser{Claims: user.CustomClaims}, memberExperiencesPreviewRole)
+				approved := userHasRole(&firebaseUser{Claims: user.CustomClaims}, earlyAdopterRole)
 				page[i].PreviewApproved = &approved
 			}
 		}

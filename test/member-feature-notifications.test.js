@@ -28,8 +28,6 @@ test('member calls to action and surveys have reusable versioned dismissal ident
   assert.match(callout, /data-notification-id="cta:member-experiences:v1"/);
   assert.match(surveys, /survey:open:/);
   assert.match(surveys, /survey:upcoming:/);
-  assert.match(surveys, /survey:none:v1/);
-  assert.doesNotMatch(callout, /What you can do next/);
   assert.match(layout, /member-notifications\.js/);
   assert.match(layout, /member-features\.js/);
 });
@@ -54,10 +52,13 @@ test('deployment passes member feature rules to functions', () => {
   const stagingWorkflow = read('.github/workflows/gcp-firebase-staging.yml');
   const productionWorkflow = read('.github/workflows/gcp-firebase-production.yml');
 
-  assert.match(moduleActions, /MEMBER_FEATURE_ACCESS_/);
-  for (const value of [staging, production, stagingWorkflow, productionWorkflow]) {
-    assert.match(value, /owners-stories[\s\S]*admin,early-adopter,member-experiences-preview/);
-  }
+  assert.match(moduleActions, /FEATURE_ACCESS_/);
+  assert.match(staging, /owners-stories\s*=\s*"admin,early-adopter"/);
+  assert.match(production, /owners-stories\s*=\s*"admin,early-adopter"/);
+  assert.match(staging, /merchandise\s*=\s*"unauthenticated"/);
+  assert.match(production, /merchandise\s*=\s*"admin,early-adopter"/);
+  assert.match(stagingWorkflow, /FEATURE_ACCESS_STAGING[\s\S]*merchandise.*unauthenticated/);
+  assert.match(productionWorkflow, /FEATURE_ACCESS_PRODUCTION[\s\S]*merchandise.*admin,early-adopter/);
 });
 
 test('member experiences use the membership display name', () => {

@@ -108,7 +108,7 @@ the retired hosting or Function platform.
    reported failure without logging an email address, token, UID, URL, or browser exception.
 
 OpenTofu reconciles the authoritative Firebase administrator emails through a tested Identity
-Platform API bridge. The shared module always includes `dan@kanzi.co.uk`, resolves email to the
+Platform API bridge. The complete environment-provided administrator list resolves email to the
 environment-specific UID, preserves unrelated custom claims, and revokes only admin access from
 users removed from the desired set. A configured user must already exist in Firebase Auth.
 
@@ -136,7 +136,7 @@ header.
 | `POST /api/submit-soh` | `SubmitSOH` | Member | Create or edit an owned SoH reading after verifying vehicle ownership. |
 | `POST /api/upsert-service-event` | `UpsertServiceEvent` | Member | Add or edit an owned vehicle's service/fault timeline record. |
 | `POST /api/update-member-preferences` | `UpdateMemberPreferences` | Member | Update country, the non-unique display name, volunteering choices, contact consent and anonymised-analysis consent for all Join records of the signed-in email. |
-| `GET/POST /api/member-profile` | `MemberProfile` | Member | Read or update the member's sole contact profile and versioned UK representation choice. |
+| `GET/POST /api/member-profile` | `MemberProfile` | Member | Read or update the member's sole contact profile, including separate forenames and family name, and versioned UK representation choice. |
 | `GET /api/member-address-lookup` | `MemberAddressLookup` | Member | Optional server-side UK postcode lookup; requires an Ideal Postcodes API key. |
 | `POST /api/admin/member-verification` | `AdminMemberVerification` | Admin | Set a separate, admin-only identity-verification flag. |
 | `POST /api/delete-vehicle` | `DeleteVehicle` | Member | Soft-delete an owned vehicle and its dependent SoH and service records after typed confirmation. |
@@ -144,18 +144,19 @@ header.
 | `POST /api/delete-service-event` | `DeleteServiceEvent` | Member | Soft-delete an owned service/fault record after typed confirmation. |
 | `GET /api/member-data` | `MemberData` | Member | Return the signed-in user's generated snapshot. |
 | `GET /api/member-export?format=csv\|xlsx` | `MemberExport` | Member | Download account records and member experiences as five CSV datasets in a ZIP or a six-sheet Excel workbook. |
-| `GET /api/member/features` | `MemberFeatures` | Member, or anonymous when public | Resolve server-enforced feature access from release and Firebase-role rules. |
-| `POST /api/admin/feature-testers` | `AdminFeatureTesterApproval` | Admin | Grant or revoke the preview role for a member who opted in to feature testing, preserving unrelated Firebase claims. |
+| `GET /api/member/features` | `MemberFeatures` | Public feature metadata | Accept an optional Firebase ID token and resolve configured `admin`, `early-adopter`, signed-in `all`, and public audiences; member-data APIs still require sign-in. |
+| `GET /api/public-survey-results` | `PublicSurveyResults` | Public | Return published aggregate survey results without individual responses. |
+| `POST /api/admin/feature-testers` | `AdminFeatureTesterApproval` | Admin | Approve or revoke the early-adopter role while preserving unrelated claims. |
 | `GET/POST /api/member/notifications` | `MemberNotifications` | Member | List versioned notices dismissed by this member or persist one dismissal. |
-| `GET/POST/DELETE /api/member/stories` | `MemberStories` | Member | Check eligibility, list owned evidence, save or submit an experience, or soft-delete an owned experience with typed confirmation. |
+| `GET/POST /api/member/stories` | `MemberStories` | Member | Check eligibility, list owned evidence and save or submit a member experience. |
 | `POST /api/member/story-upload` | `MemberStoryUpload` | Member | Reserve bounded private media and return an expiring signed upload URL. |
 | `POST /api/member/story-upload-complete` | `MemberStoryUploadComplete` | Member | Verify and promote a completed private media upload. |
 | `POST /api/member/story-withdraw` | `MemberStoryWithdraw` | Member | Remove publication permissions immediately and place the story into withdrawal review. |
 | `GET /api/admin/authorize` | `AdminAuthorize` | Admin | Verify an admin page gate without returning admin review records. |
 | `GET /api/admin-data` | `AdminData` | Admin | Return review data for administrators. |
 | `GET /api/admin/members` | `AdminMemberSearch` | Admin | Search member identity, vehicle, preference and story records. |
-| `GET/POST /api/admin/stories` | `AdminStories` | Admin | Paginated, filterable and sortable member-story review; inspect/edit/analyse/approve/publish, archive records, soft-delete individual records with typed confirmation, filter deleted stories, and archive selected records in bulk. |
-| `GET /api/stories` | `PublicStories` | Allowed `owners-stories` role | Return publication-safe fields and signed media URLs under the owners-stories access rule; public allows anonymous viewing, while authoring always requires authentication. Use private no-store. |
+| `GET/POST /api/admin/stories` | `AdminStories` | Admin | Paginated, filterable and sortable member-story review; inspect/edit/analyse/approve/publish, archive single records, and archive selected records in bulk. |
+| `GET /api/stories` | `PublicStories` | Public | Return the publication-safe fields of website-consented stories. |
 | `POST /api/story-event` | `StoryEvent` | Public | Record a consent-gated pseudonymous story impact event. |
 | `GET /api/admin/stats` | `AdminStats` | Admin | Return public consent-filtered homepage counters alongside private all-record member, vehicle, SoH, and service-event statistics with `Cache-Control: private, no-store`; canonical emails are deduplicated at the first Join before the daily Join trend and country rows are calculated. Include an admin-only model-year service-record breakdown: registered cars, cars with records, all records, faults, repairs, recalls and records tagged H570–H572. It joins service records only to an owned, non-deleted vehicle; it is self-selected evidence, not a fleet fault rate. Derive country from the Join, one unambiguous vehicle country, or a strict UK registration, otherwise use `Unknown` (including conflicting vehicle countries). Magic-link-verified accounts have a separate daily line chart, and no per-vehicle evidence is returned. |
 | `POST /api/admin/reengagement-preview` | `AdminReengagementPreview` | Admin | Return aggregate counts for the consented, unsigned-in Join audience. |
@@ -183,7 +184,6 @@ header.
 | `GET/HEAD /api/instagram-media/**` | `InstagramGeneratedMedia` | Expiring bearer path | Range-stream a private completed master after constant-time token and expiry validation. |
 | `GET /api/public-stats` | `PublicStats` | No | Return the generated anonymised aggregate snapshot. |
 | `GET /api/survey-participation` | `SurveyParticipation` | No | Return only the fixed published September survey response total; cache for 60 seconds, never expose answers or identities. |
-| `GET /api/public-survey-results` | `PublicSurveyResults` | No | Return only the explicitly published, closed October next-steps survey's aggregate counts; never expose individual responses or free text. |
 
 The prepared `survey-reminder-september-2026` and `survey-closing-reminder-september-2026` marketing campaigns narrow the consented member
 audience to nonrespondents, using response document IDs and batched Auth email lookup. Resolve
@@ -341,8 +341,8 @@ sheet and chart format without exposing member data.
   unrelated email DNS records. Protect custom-domain resources from accidental deletion.
 - GitHub Actions must delegate common operations through Make targets. Before deploying,
   run `make test-node`, `make test-go`, and `make build`; local verification can use
-  `make test` and `make build`. `make test` includes visual checks; `make test-visual` builds and serves the site automatically unless a caller supplies `VISUAL_BASE_URL`.
-- GitHub Actions should use the current Node.js Active LTS from `.nvmrc`, Go 1.26.11 / `go126` for
+  `make test` and `make build`.
+- GitHub Actions should use the current Node.js Active LTS from `.nvmrc`, Go 1.26.10 / `go126` for
   Cloud Run functions, and current runtime-compatible action majors. Deploy Cloud Function runtime
   environment variables from an env vars file rather than comma-separated `--set-env-vars`,
   because values such as `ALLOWED_ORIGINS` contain commas.
@@ -441,7 +441,30 @@ Keep these related prompts aligned when the architecture changes:
 - `17-operations-ci-and-troubleshooting.md`
 - `20-instagram-campaign-publishing.md`
 - `21-member-stories-and-impact.md`
-- `22-clean-room-reconstruction-contract.md`
+- `22-merchandise-storefront.md`
+- `23-clean-room-reconstruction-contract.md`
+
+## Public merchandise storefront
+
+`/merch/` and `/merch/terms/` are audience-gated Merchandise pages backed by the Go API, Printify
+custom-storefront fulfilment and Stripe Checkout in GBP. Anyone may order without member
+authentication. Prices and final charges use integer pence rounded upward to `.49` or `.99`;
+provider costs, shipping, configured destination tax and payment allowance are used to avoid
+profit markup. Merchandise orders are kept in private `merchandiseOrders` Firestore documents.
+
+The routes are `GET /api/shop/catalogue`, `POST /api/shop/quote`, `POST /api/shop/checkout`,
+`GET /api/shop/order`, `POST /api/shop/stripe-webhook` and `POST /api/shop/printify-webhook`.
+Webhooks use provider signatures; a verified live paid Stripe event creates the Printify order.
+Test Stripe payments are recorded without fulfilment. `MERCH_CONFIG` carries reviewed pricing,
+tax, seller and environment settings; OpenTofu writes it and the secret-binding switch to the
+environment's GitHub Actions variables. Managed provider secrets live in Google Secret Manager,
+with local values bootstrapped from the ignored repo-root `.env` without entering OpenTofu state.
+The webhook reconciler records the Stripe endpoint ID and API-key scope alongside its signing secret,
+updates that endpoint when the callback URL changes, and replaces stale Printify subscriptions when
+their shared secret must be regenerated. Fulfilment claims paid orders transactionally before calling
+Printify and persists the provider ID before sending an order to production.
+Checkout must stay disabled until provider currency, Stripe keys, seller identity and shop terms
+are verified. See `22-merchandise-storefront.md` for exact configuration and recovery procedures.
 
 ## Private admin service export
 

@@ -1,17 +1,37 @@
 package ipace
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"os"
 	"strings"
 )
 
-var memberFeatureNames = []string{"owners-stories"}
+var memberFeaturesOptionalUser = optionalUser
 var memberFeaturesRequireUser = requireUser
+var featureAudienceOptionalUser = optionalFeatureUser
+
+func optionalFeatureUser(ctx context.Context, r *http.Request) (*firebaseUser, error) {
+	token := strings.TrimSpace(r.Header.Get("X-Firebase-ID-Token"))
+	if token == "" {
+		return nil, nil
+	}
+	request := r.Clone(ctx)
+	request.Header = r.Header.Clone()
+	request.Header.Set("Authorization", "Bearer "+token)
+	return optionalUser(ctx, request)
+}
 
 func featureEnabledForUser(name string, user *firebaseUser) bool {
-	raw := strings.TrimSpace(os.Getenv("MEMBER_FEATURE_ACCESS"))
+	if name == "merchandise" && isAdmin(user) {
+		return true
+	}
+	raw := strings.TrimSpace(os.Getenv("FEATURE_ACCESS"))
+	if raw == "" {
+		// Keep compatibility with already deployed environments during rollout.
+		raw = strings.TrimSpace(os.Getenv("MEMBER_FEATURE_ACCESS"))
+	}
 	if raw == "" {
 		return false
 	}
@@ -26,10 +46,12 @@ func featureEnabledForUser(name string, user *firebaseUser) bool {
 	for _, value := range strings.Split(strings.ToLower(rule), ",") {
 		role := strings.TrimSpace(value)
 		switch role {
-		case "public":
-			return name == "owners-stories"
+		case "public", "anonymous", "unauthenticated":
+			return true
 		case "all":
-			return user != nil
+			if user != nil && user.UID != "" {
+				return true
+			}
 		case "off", "":
 			continue
 		default:
@@ -49,6 +71,19 @@ func requireMemberFeature(w http.ResponseWriter, user *firebaseUser, name string
 	return false
 }
 
+func requireFeatureAudience(w http.ResponseWriter, r *http.Request, name string) bool {
+	user, err := featureAudienceOptionalUser(r.Context(), r)
+	if err != nil {
+		writeMemberAuthorizationError(w, err)
+		return false
+	}
+	if featureEnabledForUser(name, user) {
+		return true
+	}
+	writeJSON(w, http.StatusNotFound, map[string]any{"error": "Feature unavailable"})
+	return false
+}
+
 func MemberFeatures(w http.ResponseWriter, r *http.Request) {
 	if cors(w, r) || rejectDisallowedOrigin(w, r) {
 		return
@@ -58,13 +93,30 @@ func MemberFeatures(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusMethodNotAllowed, map[string]any{"error": "Method Not Allowed"})
 		return
 	}
-	user, err := memberFeaturesRequireUser(r.Context(), r)
-	if err != nil && !featureEnabledForUser("owners-stories", nil) {
+	user, err := memberFeaturesOptionalUser(r.Context(), r)
+	if err != nil {
 		writeMemberAuthorizationError(w, err)
 		return
 	}
-	features := map[string]bool{}
-	for _, name := range memberFeatureNames {
+	access := map[string]string{}
+	raw := strings.TrimSpace(os.Getenv("FEATURE_ACCESS"))
+	if raw == "" {
+		raw = strings.TrimSpace(os.Getenv("MEMBER_FEATURE_ACCESS"))
+	}
+	if raw != "" {
+		if err := json.Unmarshal([]byte(raw), &access); err != nil {
+			access = map[string]string{}
+		}
+	}
+	features := make(map[string]bool, len(access)+2)
+	// Admins bypass feature rules, so the browser must learn about known gated
+	// features even when an older environment has not configured them yet.
+	for _, name := range []string{"owners-stories", "merchandise"} {
+		if _, exists := access[name]; !exists {
+			access[name] = ""
+		}
+	}
+	for name := range access {
 		features[name] = featureEnabledForUser(name, user)
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"features": features})

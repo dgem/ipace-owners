@@ -18,7 +18,7 @@ Admins can search and filter members at `/admin/members/` by interest and countr
 unset country, and page through results. Feature-testing interest and approved access are distinct;
 explicit approval or revocation is available for opted-in members. Its
 admin-only `POST /api/admin/feature-testers` action grants or revokes only the
-`member-experiences-preview` Firebase custom role, preserving every unrelated claim and role.
+`early-adopter` Firebase custom role, preserving every unrelated claim and role.
 Join records can lack a Firebase UID; keep opted-in records visible and resolve their email to
 an existing Firebase account server-side when approving, reporting a missing account as an error.
 An approved member must refresh their sign-in token (usually by signing out and in) before the
@@ -179,7 +179,7 @@ Admin access is granted through Firebase Auth custom claims: `admin: true` or
 
 OpenTofu owns the authoritative administrator set through its tested Identity Platform
 reconciliation bridge because the Google provider exposes no Firebase Auth user data source.
-Always include `dan@kanzi.co.uk` as a required administrator, resolve configured emails to the
+Read the complete comma-separated administrator list from the environment, resolve configured emails to the
 environment-specific Firebase UID during apply, preserve unrelated claims, and remove only
 admin access from users removed from configuration. Fail when a configured user does not exist.
 After sign-in, inspect the Firebase ID-token result and expose the desktop/mobile Admin action
@@ -219,3 +219,7 @@ the API confirms auth.
   `functions/firebase-go` for backend/auth changes.
 - Test logged-out, logged-in, and admin states.
 - Confirm no private data appears in `_site/`.
+
+## Merchandise
+
+Public merchandise orders require no Firebase identity. Protect private guest order status and checkout with receipt bearer secrets; never expose order PII through public catalogue endpoints.

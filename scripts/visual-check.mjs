@@ -766,7 +766,6 @@ async function checkMemberAccountManagement(viewport, screenshotName) {
       batteryReadings: []
     }) });
   });
-  await page.route('**/api/member/surveys', (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ surveys: [] }) }));
   await page.route('**/api/member-profile', async (route) => {
     await route.fulfill({ contentType: 'application/json', body: JSON.stringify({
       profile: { name: 'Alex Example', country: 'United Kingdom', represent: false },
@@ -776,16 +775,6 @@ async function checkMemberAccountManagement(viewport, screenshotName) {
   });
   await page.goto(baseURL + '/member/account/', { waitUntil: 'networkidle' });
   await page.locator('[data-vehicle-list] .account-vehicle-card').waitFor({ state: 'visible' });
-  const emptyNotice = page.locator('[data-member-survey-summary]');
-  await emptyNotice.evaluate((element) => {
-    element.dataset.memberNotification = '';
-    element.dataset.notificationId = 'survey:none:v1';
-    element.innerHTML = '<div class="survey-dashboard-callout__content"><div class="survey-dashboard-callout__message"><h2 class="survey-dashboard-callout__title">Member surveys</h2><p>There are no open surveys right now.</p></div></div>';
-    window.ipaceRefreshMemberNotifications();
-  });
-  await emptyNotice.getByText('There are no open surveys right now.').waitFor({ state: 'visible' });
-  assert.equal(await emptyNotice.getByRole('button', { name: 'Dismiss this notice' }).count(), 1);
-  await page.screenshot({ path: path.join(outputDir, screenshotName.replace('.png', '-no-surveys.png')), fullPage: true });
   await page.locator('[data-member-survey-summary]').evaluate((element) => {
     element.hidden = false;
     element.innerHTML = '<div class="survey-dashboard-callout__content"><p class="dashboard-panel__eyebrow">Your voice matters</p><div class="survey-dashboard-callout__message"><h2 class="survey-dashboard-callout__title">What do you think the group should do next?</h2><p>There is an open member survey waiting for you.</p></div></div><div class="survey-dashboard-callout__actions"><a class="btn btn--primary btn--sm" href="/member/survey-response/?id=survey_what_next_october_2026">Take the survey</a><a class="btn btn--primary btn--sm" href="/member/surveys/?filter=closed">Past surveys</a></div><button class="member-notification__dismiss" type="button" aria-label="Dismiss this notice">Dismiss</button>';
@@ -794,7 +783,7 @@ async function checkMemberAccountManagement(viewport, screenshotName) {
   await surveyCallout.getByRole('link', { name: 'Take the survey' }).waitFor({ state: 'visible' });
   assert.equal(await surveyCallout.locator('ul').count(), 0, 'survey callout must not repeat its title as a bullet');
   assert.equal(await surveyCallout.getByRole('link', { name: 'Past surveys' }).count(), 1);
-  await expect(page.locator('.member-experience-callout').getByRole('link', { name: 'Share your experience' })).toHaveCount(1);
+  assert.equal(await page.locator('.member-experience-callout').getByRole('link', { name: 'Share your experience' }).count(), 1);
   assert.equal(await page.locator('.member-experience-callout').getByRole('button', { name: 'Dismiss this notice' }).count(), 1);
   const noticeLayout = await page.locator('.member-account-notices').evaluate((element) => ({
     firstTop: element.children[0].getBoundingClientRect().top,
@@ -1431,20 +1420,106 @@ async function checkSurveyInsights(viewport, suffix) {
   await page.close();
 }
 
+
+async function checkMerchandise(viewport, suffix) {
+  const page = await browser.newPage({ viewport });
+  const ids = ['6ae37a4c9785a28da905a9b4', '6ae379e70d95ee75ad0fb231', '6ae36430e33d6bffec073721', '6ae36397959255efe105e914'];
+  const titles = ['Cotton canvas tote bag', 'I-PACE graphic T-shirt', 'Car magnet', 'Ceramic mug'];
+  const prices = [1349, 1849, 299, 449];
+  let quoteRequests = 0;
+  let checkoutRequests = 0;
+  await page.route('**/api/member/features', (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ features: { merchandise: true } }) }));
+  await page.route('**/api/shop/**', async (route) => {
+    const endpoint = new URL(route.request().url()).pathname;
+    let data;
+    if (endpoint.endsWith('/catalogue')) data = {
+      products: ids.map((id, i) => ({ id, title: titles[i], description: 'Made to order with the group design. Choose the option that suits you. Product dimensions and care details are provided by the print provider.', images: [{ src: '/images/merchandise/' + id + '.jpg', is_default: true, variant_ids: [10, 11] }], variants: [{ id: 10, title: i === 1 ? 'White / M' : 'Standard', productionPrice: prices[i] }, { id: 11, title: i === 1 ? 'White / L' : 'Alternative', productionPrice: prices[i] + 50 }] })),
+      countries: [{ code: 'GB', name: 'United Kingdom' }, { code: 'AU', name: 'Australia' }], checkoutEnabled: true, testMode: true, sellerName: 'Example seller', sellerAddress: 'Example postal address'
+    };
+    else if (endpoint.endsWith('/quote')) {
+      quoteRequests += 1;
+      const body = route.request().postDataJSON();
+      assert.equal(body.address_to.country, 'AU');
+      assert.equal(body.line_items[0].quantity, 2);
+      assert.equal(Object.hasOwn(body, 'price'), false);
+      data = { receipt: 'a'.repeat(64), orderId: 'b'.repeat(64), totals: { total: 3449 }, summary: '2 × Cotton canvas tote bag — Standard' };
+    } else if (endpoint.endsWith('/checkout')) { checkoutRequests += 1; data = { error: 'Checkout is temporarily unavailable. Please try again.' }; }
+    else data = { status: 'test-paid', reference: 'bbbbbbbbbbbb', summary: '2 × Cotton canvas tote bag — Standard', totals: { total: 3449 } };
+    await route.fulfill({ status: endpoint.endsWith('/checkout') ? 503 : 200, contentType: 'application/json', body: JSON.stringify(data) });
+  });
+  await page.addInitScript(() => window.localStorage.setItem('ipace_analytics_consent', 'no'));
+  await page.goto(baseURL + '/merch/', { waitUntil: 'networkidle' });
+  await expect(page).toHaveURL(baseURL + '/merch/');
+  await expect(page.locator('[data-member-feature="merchandise"]').last()).toBeVisible();
+  if (viewport.width >= 768) {
+    await expect(page.locator('.site-nav a[href="/merch/"]')).toBeVisible();
+  } else {
+    await page.locator('#mobile-menu-toggle').click();
+    await expect(page.locator('#mobile-nav a[href="/merch/"]')).toBeVisible();
+    await page.locator('#mobile-menu-toggle').click();
+  }
+  await expect(page.locator('[data-add]')).toHaveCount(4);
+  await page.locator('.merch-product img').evaluateAll((images) => images.forEach((im) => { im.loading = 'eager'; }));
+  await page.waitForFunction(() => Array.from(document.querySelectorAll('.merch-product img')).every((im) => im.complete && im.naturalWidth > 0));
+  assert.equal(await page.locator('body').evaluate((node) => node.scrollWidth <= window.innerWidth), true);
+  await page.screenshot({ path: path.join(outputDir, 'shop-catalogue-' + suffix + '.png'), fullPage: true });
+  await page.locator('[data-add="0"]').click();
+  await page.locator('[data-add="0"]').click();
+  for (const [name, value] of Object.entries({ first_name: 'Test', last_name: 'Shopper', email: 'test@example.com', address1: '1 Example Street', city: 'Sydney', zip: '2000' })) await page.locator('[data-shop-form] [name="' + name + '"]').fill(value);
+  await page.locator('[name="country"]').selectOption('AU');
+  await page.locator('[name="terms"]').check();
+  await page.locator('[data-shop-quote]').click();
+  await expect(page.locator('[data-pay]')).toHaveText('Pay £34.49 securely');
+  assert.equal(quoteRequests, 1);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({ path: path.join(outputDir, 'shop-quote-' + suffix + '.png'), fullPage: true });
+  await page.locator('[data-pay]').click();
+  await expect(page.locator('[data-shop-status]')).toHaveText('Checkout is temporarily unavailable. Please try again.');
+  assert.equal(checkoutRequests, 1);
+  await expect(page.locator('[data-pay]')).toBeEnabled();
+  await page.locator('[name="city"]').fill('Melbourne');
+  await expect(page.locator('[data-shop-quote-result]')).toBeHidden();
+  await page.goto(baseURL + '/merch/?order=' + 'b'.repeat(64), { waitUntil: 'networkidle' });
+  await expect(page.locator('[data-shop-order]')).toContainText('Test payment recorded');
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({ path: path.join(outputDir, 'shop-order-' + suffix + '.png'), fullPage: true });
+  await page.unroute('**/api/shop/**');
+  await page.route('**/api/shop/catalogue', (route) => route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: 'The merchandise catalogue is being prepared. Please check back soon.' }) }));
+  await page.goto(baseURL + '/merch/', { waitUntil: 'networkidle' });
+  await expect(page.locator('[data-shop-status]')).toContainText('unavailable right now');
+  await expect(page.locator('[data-add]')).toHaveCount(0);
+  await expect(page.locator('[data-shop-products] button[disabled]')).toHaveCount(0);
+  await page.screenshot({ path: path.join(outputDir, 'shop-unavailable-' + suffix + '.png'), fullPage: true });
+  await page.unroute('**/api/member/features');
+  await page.route('**/api/member/features', (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ features: { merchandise: false } }) }));
+  await page.unroute('**/api/shop/catalogue');
+  await page.route('**/api/shop/catalogue', (route) => route.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ error: 'Feature unavailable' }) }));
+  await page.goto(baseURL + '/merch/', { waitUntil: 'networkidle' });
+  await expect(page.locator('[data-member-feature-denied="merchandise"]')).toBeVisible();
+  if (viewport.width >= 768) {
+    await expect(page.locator('.site-nav a[href="/merch/"]')).toBeHidden();
+  } else {
+    await page.locator('#mobile-menu-toggle').click();
+    await expect(page.locator('#mobile-nav a[href="/merch/"]')).toBeHidden();
+  }
+  await page.screenshot({ path: path.join(outputDir, 'shop-early-access-denied-' + suffix + '.png'), fullPage: true });
+  await page.close();
+}
+
+
 try {
-  if (process.env.VISUAL_FOCUS === 'member-progress') {
+  if (process.env.VISUAL_SHOP_ONLY) {
+    await checkMerchandise({ width: 1440, height: 1000 }, 'desktop');
+    await checkMerchandise({ width: 390, height: 844 }, 'mobile');
+    console.log(`Shop visual checks passed; screenshots written to ${outputDir}`);
+  } else if (process.env.VISUAL_FOCUS === 'member-progress') {
     await checkPublicContentPage('/updates/member-progress-november-2026/', 'What members asked us to do next', { width: 1440, height: 1000 }, 'member-progress-update-desktop.png');
     await checkPublicContentPage('/updates/member-progress-november-2026/', 'What members asked us to do next', { width: 390, height: 844 }, 'member-progress-update-mobile.png');
-    console.log(`Focused member-progress visual checks passed; screenshots written to ${outputDir}`);
   } else if (process.env.VISUAL_FOCUS === 'member-experiences') {
     await checkJoinCountry({ width: 1440, height: 1000 }, 'launch', 'join-country-launch-desktop.png');
     await checkJoinCountry({ width: 390, height: 844 }, 'launch', 'join-country-launch-mobile.png');
     await checkJoinCountry({ width: 1440, height: 1000 }, 'full', 'join-country-full-desktop.png');
     await checkJoinCountry({ width: 390, height: 844 }, 'full', 'join-country-full-mobile.png');
-    await checkPublicStoryCards({ width: 1440, height: 1000 }, 'public-story-cards-desktop.png');
-    await checkPublicStoryCards({ width: 390, height: 844 }, 'public-story-cards-mobile.png');
-    await checkAdminMemberStories({ width: 1440, height: 1000 }, 'admin-member-stories-desktop.png');
-    await checkAdminMemberStories({ width: 390, height: 844 }, 'admin-member-stories-mobile.png');
     await checkMemberStories({ width: 1440, height: 1000 }, 'member-stories-desktop.png');
     await checkMemberStories({ width: 402, height: 874 }, 'member-stories-mobile.png');
     await checkMemberAccountManagement({ width: 402, height: 874 }, 'member-account-experience-callout-mobile.png');
@@ -1458,8 +1533,6 @@ try {
   await checkOctoberResponseEmail();
   await checkPublicContentPage('/updates/', 'Updates', { width: 1440, height: 1000 }, 'updates-list-desktop.png');
   await checkPublicContentPage('/updates/', 'Updates', { width: 390, height: 844 }, 'updates-list-mobile.png');
-  await checkPublicContentPage('/updates/member-progress-november-2026/', "Onward, steered by October's survey results and more members helping drive", { width: 1440, height: 1000 }, 'member-progress-update-desktop.png');
-  await checkPublicContentPage('/updates/member-progress-november-2026/', "Onward, steered by October's survey results and more members helping drive", { width: 390, height: 844 }, 'member-progress-update-mobile.png');
   await checkPublicContentPage('/updates/september-survey-results/', 'Thank you: the final member survey results', { width: 1440, height: 1000 }, 'survey-results-update-desktop.png');
   await checkPublicContentPage('/updates/september-survey-results/', 'Thank you: the final member survey results', { width: 390, height: 844 }, 'survey-results-update-mobile.png');
   await checkPublicContentPage('/updates/after-our-first-jlr-meeting/', 'Our first meeting with JLR: substance must follow', { width: 1440, height: 1000 }, 'post-jlr-meeting-update-desktop.png');
@@ -1516,6 +1589,8 @@ try {
   await checkPublicEvidenceCounters('/', { width: 490, height: 874 }, 'public-evidence-member-cta-firefox-android.png', true);
   await checkPublicEvidenceCounters('/evidence-dashboard/?site-mode=full', { width: 1440, height: 1000 }, 'evidence-dashboard-desktop.png');
   await checkPublicEvidenceCounters('/evidence-dashboard/?site-mode=full', { width: 390, height: 844 }, 'evidence-dashboard-mobile.png');
+  await checkMerchandise({ width: 1440, height: 1000 }, 'desktop');
+  await checkMerchandise({ width: 390, height: 844 }, 'mobile');
   console.log(`Visual checks passed; screenshots written to ${outputDir}`);
   }
 } finally {

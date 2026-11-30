@@ -15,6 +15,7 @@
       "url": "/member-stories/",
       "feature": "owners-stories"
     },
+    { "label": "Merchandise", "url": "/merch/", "feature": "merchandise" },
     { "label": "Join", "url": "/join/", "highlight": true }
   ],
   "member": [

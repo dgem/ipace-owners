@@ -8,7 +8,7 @@ import (
 	firebaseauth "firebase.google.com/go/v4/auth"
 )
 
-const memberExperiencesPreviewRole = "member-experiences-preview"
+const earlyAdopterRole = "early-adopter"
 
 type featureTesterApprovalRequest struct {
 	UID      string `json:"uid"`
@@ -37,19 +37,19 @@ func featureTesterClaims(existing map[string]any, approved bool) map[string]any 
 	switch values := existing["roles"].(type) {
 	case []any:
 		for _, value := range values {
-			if role, ok := value.(string); ok && strings.TrimSpace(role) != "" && role != memberExperiencesPreviewRole {
+			if role, ok := value.(string); ok && strings.TrimSpace(role) != "" && role != earlyAdopterRole {
 				roles = appendUnique(roles, role)
 			}
 		}
 	case []string:
 		for _, role := range values {
-			if strings.TrimSpace(role) != "" && role != memberExperiencesPreviewRole {
+			if strings.TrimSpace(role) != "" && role != earlyAdopterRole {
 				roles = appendUnique(roles, role)
 			}
 		}
 	}
 	if approved {
-		roles = append(roles, memberExperiencesPreviewRole)
+		roles = append(roles, earlyAdopterRole)
 	}
 	if len(roles) == 0 {
 		delete(claims, "roles")
