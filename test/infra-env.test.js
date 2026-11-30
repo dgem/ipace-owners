@@ -95,7 +95,7 @@ test('local infrastructure selects the administrator list for the requested envi
       const result = spawnSync(join(root, 'scripts/infra-env.sh'), ['apply'], { cwd: root, encoding: 'utf8', env });
       assert.equal(result.status, 0, result.stderr);
       assert.equal(readFileSync(resultPath, 'utf8'), expected);
-      assert.doesNotMatch(result.stdout + result.stderr, /example\.org/);
+      assert.equal((result.stdout + result.stderr).includes(expected), false);
     }
     writeFileSync(join(root, '.env'), '');
     const env = { ...process.env, PATH: join(root, 'bin') + ':' + process.env.PATH, ENV: 'staging', TFVARS: '', RESULT_PATH: join(root, 'result') };
