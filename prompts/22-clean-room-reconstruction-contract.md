@@ -452,8 +452,9 @@ The optional `SEED_NEXT_STEPS_SURVEY` flag creates the October survey automatica
 authenticated survey access. `NEXT_STEPS_SURVEY_STATUS` is `published` in staging and `draft` in
 production, preserving an explicit production publication decision.
 `MEMBER_FEATURE_ACCESS` is a JSON object with a single `owners-stories` entry controlling
-both the member editor and story viewing. Both environments default to
-`admin,early-adopter,member-experiences-preview`. `all` permits signed-in members; `public`
+both the member editor and story viewing. Both environments use `public`. Only sign private
+`member-stories/<storyId>/<mediaId>` objects in the catalogue. Do not expose account IDs or
+filenames in URLs or captions. `all` permits signed-in members; `public`
 permits anonymous story viewing as well. Authoring and uploads always require a verified member.
 Restricted anonymous and unapproved users see the normal not-found page; Firebase Hosting's
 static shell returns HTTP 200. Signed URLs are bearer links valid for one hour.

@@ -249,3 +249,60 @@ func TestAdminStoryDeleteRejectsUnauthenticatedRequest(t *testing.T) {
 		t.Fatalf("unauthenticated delete returned %d, want 401", response.Code)
 	}
 }
+
+func TestPublishedStoryPrivacy(t *testing.T) {
+	const uid = "private-uid-123"
+	const filename = "private-uid-123.jpg"
+	fixture := func() memberStory {
+		return memberStory{
+			ID: "storyID", IdentityUserID: uid, Status: "published",
+			ContactEmail: "private@example.org", AdminNotes: "internal notes",
+			Consent:      memberStoryConsent{Website: true, Truthful: true, Copyright: true},
+			BodyMarkdown: "![" + filename + "](story-media:photoID) ![Battery warning](story-media:photoID)",
+			Media:        []memberStoryMedia{{ID: "photoID", Object: "member-stories/storyID/photoID", Name: filename, ContentType: "image/jpeg", Status: "ready", URL: "https://example.org/" + uid}},
+		}
+	}
+	story := fixture()
+	if !preparePublicStory(&story) || story.Media[0].URL != "" {
+		t.Fatal("safe story rejected or stale URL retained")
+	}
+	story.Media[0].URL = "https://example.org/" + story.Media[0].Object
+	data, err := json.Marshal(publishedStoryView(story))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, forbidden := range []string{uid, filename, story.ContactEmail, story.AdminNotes} {
+		if strings.Contains(string(data), forbidden) {
+			t.Fatalf("private data in public story: %s", data)
+		}
+	}
+	if !strings.Contains(string(data), "Photo 1") || !strings.Contains(string(data), "Battery warning") {
+		t.Fatal("missing safe replacement or authored alt text")
+	}
+	for name, change := range map[string]func(*memberStory){
+		"legacy key":          func(s *memberStory) { s.Media[0].Object = "member-stories/" + uid + "/storyID/photoID.jpg" },
+		"unapproved":          func(s *memberStory) { s.Status = "submitted" },
+		"deleted":             func(s *memberStory) { s.DeletedAt = time.Now() },
+		"withdrawn":           func(s *memberStory) { s.Consent.Website = false },
+		"missing rights":      func(s *memberStory) { s.Consent.Copyright = false },
+		"pending":             func(s *memberStory) { s.Media[0].Status = "pending" },
+		"pasted private path": func(s *memberStory) { s.BodyMarkdown += "member-stories/" + uid + "/storyID/photoID.jpg" },
+	} {
+		s := fixture()
+		change(&s)
+		if preparePublicStory(&s) {
+			t.Errorf("allowed %s", name)
+		}
+	}
+}
+
+func TestStoryUploadCompletionOnlyTakesPendingObjects(t *testing.T) {
+	media := memberStoryMedia{ID: "photoID", Status: "pending", Object: "pending/storyID/photoID"}
+	if !pendingStoryUpload(media, "photoID") || pendingStoryUpload(media, "other") {
+		t.Fatal("expected only the matching reservation")
+	}
+	media.Object = storyMediaObject("storyID", media.ID)
+	if pendingStoryUpload(media, "photoID") {
+		t.Fatal("retained objects must never be deleted on retry")
+	}
+}

@@ -202,7 +202,7 @@ Reuse November’s motorway hero and link the article from the email. Acknowledg
 volunteer independence, human replies and AI-assisted development. Link the 9 December forum
 report of JLR’s H572 position for affected MY19–21 cars, distinguishing the effective 90% limit
 from individual 72% fault reports. Ask about later models and out-of-warranty costs. Cover UK
-articles of association and separate authority, regional teams and story review. Invite existing testers to submit stories and direct other owners to the My Data testing opt-in. Describe experimental
+articles of association and separate authority, regional teams and story review. Link public Owners’ stories and invite all signed-in members to submit with separate publication permission. Describe experimental
 browser-only InControl analysis with voluntary totals and early testing. Never solicit GPS logs.
 Link the dated public figures (2,857 joins, 1,412 contributors, 1,438 cars, 1,126 MY19–21)
 and distinguish the goals of 7,000 members and 5,000 cars from InsideEVs’ mid-2024 sales count of 66,750.

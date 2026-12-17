@@ -249,6 +249,17 @@ site-owned `/images/` paths; Freeform campaigns retain the generic hero.
   the explicitly confirmed Instagram publish route can wait for bounded Meta container
   processing without relying on the platform default timeout.
 
+## Publishing owners’ stories
+
+Set `owners-stories` to `public` in both environment tfvars and the GitHub environment
+variables `MEMBER_FEATURE_ACCESS_STAGING` and `MEMBER_FEATURE_ACCESS_PRODUCTION`.
+Preserve unrelated keys. The legacy `FEATURE_ACCESS_*` names do not configure this workflow.
+Before enabling anonymous access, check existing published, website-consented attachments.
+Copy legacy private objects to the owner-free keys in prompt 21 with generation preconditions,
+verify size and CRC32C, then update only media references and filename-based captions with
+Firestore update-time preconditions. Retain originals for rollback. Verify the anonymous menu,
+catalogue, individual stories and signed links, and check that unauthenticated writes fail.
+
 ## Repository transfers
 
 After the move to `kanzi/ipace-owners`, keep the same numeric PR author check on preview

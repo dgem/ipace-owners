@@ -930,9 +930,10 @@ Remove unwanted administrators from the map and apply before disabling managemen
 ## Known limitations
 
 The non-secret `MEMBER_FEATURE_ACCESS` JSON object controls Owners’ stories viewing and
-member authoring through the single `owners-stories` rule. The default permits `admin`,
-`early-adopter`, and the existing `member-experiences-preview` role. `all` permits signed-in
-members; `public` also permits anonymous viewing. Authoring and media uploads always require
+member authoring through the single `owners-stories` rule. Staging and production use
+`public` so signed-out visitors see Owners’ stories and can read published accounts.
+`all` limits viewing to signed-in members. Published media use private, signed links
+with random story and media IDs. Keep account IDs and original filenames out of those links. Authoring and media uploads always require
 a signed-in member. `off` disables access. `GET /api/member/features` resolves the rule for
 the current visitor. Versioned member callout dismissals are saved
 through `GET/POST /api/member/notifications`.
