@@ -233,12 +233,12 @@ site-owned `/images/` paths; Freeform campaigns retain the generic hero.
   comment for Dependabot and human readability.
 - Keep pull-request validation separate from privileged staging deployment. Every PR may run
   the read-only lint, test, and build job after any GitHub-required external-contributor
-  approval, but automatically deploy a preview only when the PR author is the repository
-  owner and the head repository is this repository. Other PRs stop after validation. A fork
+  approval, but automatically deploy a preview only when the PR author is `dgem`
+  (GitHub user ID `630761`) and the head repository is this repository. Other PRs stop after validation. A fork
   must never receive OIDC, write-capable pull-request permissions, or staging secrets.
 - Configure GitHub Actions to require workflow approval for every external contributor, not
   only first-time contributors. Keep automatic staging authorization in the workflow's
-  repository-owner and same-repository job condition; do not rely only on environment state.
+  trusted-author and same-repository job condition; do not rely only on environment state.
 - Keep lint targets self-contained in the declared project toolchains. In particular, SVG/XML
   validation should use the pinned Node dependency rather than assuming runners provide
   `xmllint` or another OS package.
@@ -249,9 +249,21 @@ site-owned `/images/` paths; Freeform campaigns retain the generic hero.
   the explicitly confirmed Instagram publish route can wait for bounded Meta container
   processing without relying on the platform default timeout.
 
+## Repository transfers
+
+After the move to `kanzi/ipace-owners`, keep the same numeric PR author check on preview
+and merged-channel cleanup. Comparing a user login with an organisation owner skips both
+jobs. Keep fork exclusion and never authorise every organisation member by default.
+Update both local tfvars and examples to `github_owner = "kanzi"`. Check staging and
+production independently. Review the Workload Identity provider repository condition
+and the deployer service account principalSet together. Replace the old repository
+path in both, retain existing roles and verify that the previous path no longer works.
+Check the GitHub environment secrets and variables survived the transfer. A skipped
+deploy needs a new qualifying workflow event after the workflow change.
+
 ## PR Preview Deployment
 
-- Repository-owner same-repository pull requests deploy automatically to Firebase Hosting
+- Trusted-author same-repository pull requests deploy automatically to Firebase Hosting
   preview channels in the staging GCP/Firebase project. All other PRs stop after validation.
 - Do not use `stage.ipace-owners.org` for PR testing. Use the generated Firebase Hosting
   preview URL, for example `https://ipace-owners-staging--pr-20-abcdef12.web.app`.
@@ -284,7 +296,7 @@ site-owned `/images/` paths; Freeform campaigns retain the generic hero.
   final attempt and still fail deterministically after the retry limit.
 - Serialize staging deployments because PR previews share the staging Auth configuration
   and staging Functions.
-- When a repository-owner pull request is merged, trigger a closed-PR cleanup job that uses the
+- When a trusted-author pull request is merged, trigger a closed-PR cleanup job that uses the
   same staging deployment credentials and serialized concurrency group to delete exactly its
   `pr-<number>` Firebase Hosting preview channel. Do not delete previews for closed-but-unmerged
   pull requests or external contributors.

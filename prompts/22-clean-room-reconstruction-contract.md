@@ -636,7 +636,7 @@ and frozen headers. See prompt 17 for the audit mitigation.
   pinned npm transitive-security overrides while current direct tools still require affected
   ranges; verify them with a zero-result npm audit and the affected CLI/build paths, then
   remove them once upstream dependency ranges include the patched releases.
-- Recreate staging and production workflows, read-only PR validation, repository-owner plus
+- Recreate staging and production workflows, read-only PR validation, trusted author (`dgem`, GitHub user ID `630761`) plus
   same-repository preview deployment gating, approval for all external contributors,
   job-scoped permissions, immutable Action pins including GitHub-maintained actions, Workload Identity Federation,
   serialized staging and production deployment, runtime-authorized public snapshot

@@ -309,9 +309,13 @@ from `FIREBASE_PROJECT_ID` if the new GitHub environment variable has not been p
 
 Every pull request runs read-only lint, test, and build validation. GitHub requires a
 maintainer to approve workflows from every external contributor. Only pull requests authored
-by the repository owner whose head branch belongs to this repository proceed automatically
+by `dgem` (GitHub user ID `630761`) whose head branch belongs to this repository proceed automatically
 to the `staging` environment and request deployment credentials; all other pull requests stop
 after validation.
+
+The repository moved to `kanzi/ipace-owners`. Set `github_owner = "kanzi"` in both local
+environment tfvars files. Use the transfer checks in prompt 17 before deploying.
+The historical Go module path is unchanged.
 
 PR deployments do not depend on `stage.ipace-owners.org`. The staging workflow first
 creates the PR's Firebase Hosting preview channel and adds the generated hostname to
@@ -332,7 +336,7 @@ GitHub deployer a custom role containing only `firebaseauth.configs.get` and
 `firebaseauth.configs.update`; apply staging infrastructure after changing these permissions
 and before rerunning the preview workflow.
 
-When a same-repository, repository-owner pull request is merged, the staging workflow deletes
+When a same-repository, trusted-author pull request is merged, the staging workflow deletes
 its `pr-<number>` Firebase Hosting preview channel. Closed but unmerged PRs and external PRs are
 left untouched.
 
@@ -654,7 +658,7 @@ records delivery status and the Resend message ID incrementally. Re-run dry mode
 before any campaign because the eligible count falls as members complete sign-in. Check the Resend
 plan's daily quota before sending; a free transactional plan cannot deliver 150 messages in one day.
 
-GitHub Actions automatically deploys repository-owner same-repository PRs to Firebase Hosting preview channels and
+GitHub Actions automatically deploys trusted-author same-repository PRs to Firebase Hosting preview channels and
 deploys `main` to the production Firebase Hosting site. Production deployments are serialized
 without cancellation so closely timed merges cannot race Cloud Functions operations.
 

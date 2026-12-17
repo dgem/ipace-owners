@@ -29,7 +29,7 @@ firebase_project_display_name = "I-PACE Owners"
 # gcp_folder_id     = "replace-with-folder-id"
 # billing_account   = "000000-000000-000000"
 
-github_owner = "dgem"
+github_owner = "kanzi"
 github_repo  = "ipace-owners"
 
 # dan@kanzi.co.uk is always included by the shared module and resolved to this

@@ -68,9 +68,11 @@ jobs:
           path: visual-artifacts/
           if-no-files-found: error
 
+  # Only dgem (GitHub user ID 630761) can trigger same-repository previews.
+  # The owner is now an organisation and cannot author pull requests.
   deploy-preview:
     needs: [validate-source, visual-check]
-    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login == github.repository_owner
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.id == 630761
     runs-on: ubuntu-latest
     environment: staging
     outputs:
@@ -339,7 +341,7 @@ jobs:
         run: make test-e2e-member-story
 
   cleanup-merged-preview:
-    if: github.event.action == 'closed' && github.event.pull_request.merged == true && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login == github.repository_owner
+    if: github.event.action == 'closed' && github.event.pull_request.merged == true && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.id == 630761
     runs-on: ubuntu-latest
     environment: staging
     concurrency:

@@ -196,6 +196,8 @@ and must remain source controlled.
 
 Publish `/updates/member-progress-december-2026/` on 17 December 2026 alongside a short
 `member-progress-december-2026` Mass Mailing for the full eligible audience, respecting opt-outs.
+List the December update first after the blank option in the admin Prepared campaign selector.
+Check desktop and mobile selection and preview with the same template ID and no send. Replace the sandboxed preview frame for each new preview so switching campaigns cannot leave it blank.
 Reuse November’s motorway hero and link the article from the email. Acknowledge the reply backlog,
 volunteer independence, human replies and AI-assisted development. Link the 9 December forum
 report of JLR’s H572 position for affected MY19–21 cars, distinguishing the effective 90% limit
@@ -462,7 +464,7 @@ offer a downloadable sample Excel workbook generated with fictional data only.
 - Include simple social share links for common channels such as X, Facebook, LinkedIn, and
   WhatsApp. Use accessible link text, open external share targets safely with
   `rel="noopener noreferrer"`, and keep the UI restrained.
-- Link the shared footer to `https://github.com/dgem/ipace-owners` using the familiar
+- Link the shared footer to `https://github.com/kanzi/ipace-owners` using the familiar
   monochrome GitHub mark with visible `GitHub` link text. Render the inline SVG with
   `currentColor`, hide it from assistive technology as decorative, and open the repository
   safely in a new tab.
