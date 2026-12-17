@@ -1045,6 +1045,13 @@ async function checkPublicEvidenceCounters(url, viewport, screenshotName, showMe
 
 async function checkMarketingMessages(viewport, screenshotName, reminder = false, previewOnly = false) {
   const page = await browser.newPage({ viewport });
+  const december = {
+    id: 'member-progress-december-2026',
+    name: 'December 2026 — five months on',
+    description: 'Update all consented members on H572, legal preparations and how to help.',
+    subject: 'H572 and the journeys we used to make on one charge',
+    markdown: fs.readFileSync('functions/firebase-go/email-templates/member-progress-december-2026.md', 'utf8').split('\n---\n')[1].trim()
+  };
   const response = {
     id: 'jlr-response-october-2026',
     name: 'JLR response — 2 October 2026',
@@ -1061,7 +1068,7 @@ async function checkMarketingMessages(viewport, screenshotName, reminder = false
   };
   await page.route('**/api/admin/marketing-message-templates', (route) => route.fulfill({
     contentType: 'application/json',
-    body: JSON.stringify({ templates: [response, survey] })
+    body: JSON.stringify({ templates: [december, response, survey] })
   }));
   await page.route('**/api/admin/marketing-message-preview', (route) => route.fulfill({
     contentType: 'application/json',
@@ -1116,6 +1123,31 @@ async function checkMarketingMessages(viewport, screenshotName, reminder = false
     await page.locator('[data-marketing-message-template]').selectOption('');
     assert.equal(await page.locator('[data-marketing-message-markdown]').evaluate((field) => field.readOnly), false);
     assert.equal(await page.locator('[data-marketing-message-send]').isVisible(), false);
+  }
+  if (!reminder) {
+    let sends = 0;
+    await page.route('**/api/admin/marketing-message-send', (route) => { sends += 1; return route.abort(); });
+    await page.route('**/api/admin/marketing-message-preview', (route) => route.fulfill({
+      json: {
+        eligible: 412, subject: december.subject, confirmation: 'SEND 412',
+        html: '<!doctype html><html><body><h1>' + december.subject + '</h1><p>Member update</p></body></html>',
+        text: december.markdown,
+        notice: 'Only members who opted in to group communications are included.'
+      }
+    }));
+    await page.locator('[data-marketing-message-template]').selectOption(december.id);
+    await expect(page.locator('[data-marketing-message-subject]')).toHaveValue(december.subject);
+    await expect(page.locator('[data-marketing-message-markdown]')).toHaveValue(december.markdown);
+    await expect(page.locator('[data-marketing-message-send]')).toBeHidden();
+    const previewRequest = page.waitForRequest('**/api/admin/marketing-message-preview');
+    await page.getByRole('button', { name: 'Preview consented audience' }).click();
+    assert.equal((await previewRequest).postDataJSON().templateId, december.id);
+    await expect(page.frameLocator('[data-marketing-message-html]').getByText(december.subject)).toBeVisible();
+    await expect(page.locator('[data-marketing-message-audience]')).toContainText('412 registered members');
+    await expect(page.locator('[data-marketing-message-confirm-hint]')).toContainText('SEND 412');
+    assert.equal(sends, 0);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
+    await page.screenshot({ path: path.join(outputDir, screenshotName.replace('marketing-messages', 'december-update')), fullPage: true });
   }
   await page.close();
 }
