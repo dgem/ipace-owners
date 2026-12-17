@@ -187,17 +187,17 @@ site-owned `/images/` paths; Freeform campaigns retain the generic hero.
   tool is already current, prefer narrow pinned `overrides` for patched transitive releases
   over downgrading the direct tool. Regenerate `package-lock.json`, require a zero-result
   full npm audit where a compatible fix exists, and exercise the affected build or deployment CLI before pushing.
-- The September 2026 audit repair pins `markdownlint-cli2 > smol-toml` to 1.8.0 because
-  the current linter pins affected 1.7.0. Refresh compatible js-yaml 3.x/4.x and other
-  security patch resolutions in the lockfile. When `npm audit --force` offers only obsolete
-  major downgrades, record each specific upstream-only advisory URL and its maximum accepted
-  severity in `security/npm-audit-baseline.json`. `scripts/audit-node.mjs` emits these as
-  GitHub Actions warnings and fails new high-or-critical advisories or any severity increase.
-  Remove a baseline entry when a compatible upstream update is available; broad cross-major
-  migrations require compatibility checks for the CLI consumers. The November 2026
-  `GHSA-fc5q-39xc-vjpf` picomatch exception is limited to its reviewed high severity: the
-  affected glob processing runs in build/lint tooling on project-controlled patterns, and no
-  upstream patch was available. Keep the warning visible and remove the entry when patched.
+- The December 2026 refresh cleared the advisory baseline, including picomatch. Keep
+  scoped overrides for glob in archiver-utils and exegesis, KaTeX in micromark-extension-math
+  and image-size in pptxgenjs while those consumers require vulnerable versions. Verify
+  with `npm ci`, `npm ls --all`, the Firebase Hosting CLI preload and a full npm audit.
+  If npm retains invalid nested versions, regenerate the lock in an empty directory
+  containing just package.json and repeat the checks. Review any temporary exception
+  by advisory URL and severity in `security/npm-audit-baseline.json` and remove it when
+  fixed. Keep the warning and high/critical failure rules in `scripts/audit-node.mjs`.
+- Use Firebase CLI 16 (Java 25+ for emulators), Go 1.27.5 with govulncheck v1.11.0,
+  OpenTofu 1.13 and matching Google and Google Beta 8.x providers. Validate the locked
+  providers with backend access disabled before reviewing any environment plan.
 - Run `make audit` locally before every change is pushed and whenever new dependency
   advisories are reported. The Go portion explicitly uses the production Go patch level from
   `GOAUDIT_TOOLCHAIN`, so its reachable-vulnerability result matches CI even if the local Go
@@ -299,7 +299,7 @@ site-owned `/images/` paths; Freeform campaigns retain the generic hero.
 - Build, test and deploy with the project's current Node Active LTS from `.nvmrc`; do not
   silently downgrade deployment steps to an older Node line. The Firebase CLI transport
   workaround below is scoped to its legacy HTTP client and allows deployment to remain on
-  Node 24. Make every local npm/Node-backed Make target depend on a shared runtime check that
+  Node 26. Make every local npm/Node-backed Make target depend on a shared runtime check that
   compares the active Node major with `.nvmrc` and tells the operator to run `nvm use` when
   they differ. GitHub Actions must continue to configure Node from the same `.nvmrc` file.
 - Reuse the short-lived access token minted by `google-github-actions/auth` through the

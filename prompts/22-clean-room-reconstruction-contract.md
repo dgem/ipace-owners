@@ -629,7 +629,9 @@ and frozen headers. See prompt 17 for the audit mitigation.
 ## Dependency, infrastructure, and CI contract
 
 - Use the current production-supported versions mandated by `AGENTS.md`, then generate and
-  commit npm, Go, and OpenTofu lock/checksum files. Exact historical dependency bytes are not
+  commit npm, Go, and OpenTofu lock/checksum files. The December 2026 baseline uses
+  Node 26 LTS, Firebase CLI 16, matched Firebase app/auth compat 13.5.1, Go 1.27.5
+  (`go127`), OpenTofu 1.13 and both Google providers at 8.12.0. Exact historical dependency bytes are not
   part of a clean-room rebuild unless archived lockfiles are supplied. Preserve narrow,
   pinned npm transitive-security overrides while current direct tools still require affected
   ranges; verify them with a zero-result npm audit and the affected CLI/build paths, then
