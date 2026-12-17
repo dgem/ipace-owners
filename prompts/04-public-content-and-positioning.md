@@ -173,7 +173,7 @@ proposed survey wording in `docs/next-steps-survey-draft.md`. In staging only, t
 survey is seeded into the existing authenticated member-survey flow for real test
 responses from 9 October to 9 November 2026. Do not describe it as live in production.
 
-Publish `/updates/member-progress-november-2026/` dated 18 November 2026 as a concise public
+Publish `/updates/member-progress-november-2026/` dated 27 November 2026 as a concise public
 member update. It must explain that the most strongly supported direction in the later “what
 next” survey was preparation for a possible legal route, while distinguishing that preference
 from authority to represent members, start proceedings or incur costs. Do not invent or publish
@@ -193,6 +193,19 @@ prepared, verified-member email `member-progress-november-2026` uses
 the same hero, links the update and October results, and offers My Data, feature-test interest,
 vehicle registration and service/fault or Executive Office experience actions,
 and must remain source controlled.
+
+Publish `/updates/member-progress-december-2026/` on 17 December 2026 alongside a short
+`member-progress-december-2026` Mass Mailing for the full eligible audience, respecting opt-outs.
+Reuse November’s motorway hero and link the article from the email. Acknowledge the reply backlog,
+volunteer independence, human replies and AI-assisted development. Link the 9 December forum
+report of JLR’s H572 position for affected MY19–21 cars, distinguishing the effective 90% limit
+from individual 72% fault reports. Ask about later models and out-of-warranty costs. Cover UK
+articles of association and separate authority, regional teams, story review and experimental
+browser-only InControl analysis with voluntary totals and early testing. Never solicit GPS logs.
+Link the dated public figures (2,857 joins, 1,412 contributors, 1,438 cars, 1,126 MY19–21)
+and distinguish the goals of 7,000 members and 5,000 cars from InsideEVs’ mid-2024 sales count of 66,750.
+Both pieces ask owners to check country, legal name and volunteering in My Data, register
+each car with optional VIN and share the Join link.
 
 Update article heroes use a shallow 16:7 editorial crop on larger screens so long headlines do
 not push the article text too far down the page. Restore a 16:9 crop on small screens where the
