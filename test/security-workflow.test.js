@@ -28,7 +28,7 @@ test('Makefile exposes reproducible Node and Go vulnerability audits', function 
   var makefile = read('Makefile');
   var goVersion = read('functions/firebase-go/go.mod').match(/^go ([0-9.]+)$/m);
 
-  assert.match(makefile, /GOVULNCHECK_VERSION \?= v1\.6\.0/);
+  assert.match(makefile, /GOVULNCHECK_VERSION \?= v1\.11\.0/);
   assert.ok(goVersion);
   assert.ok(makefile.includes('GOAUDIT_TOOLCHAIN ?= go' + goVersion[1]));
   assert.match(makefile, /audit: audit-node audit-go/);
@@ -54,7 +54,7 @@ test('preview deployment runs a blocking passive OWASP ZAP scan in parallel with
   assert.match(workflow, /zap-preview:[\s\S]*actions\/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7/);
   assert.match(workflow, /playwright-member-auth:\n {4}needs: deploy-preview\n {4}if: needs\.deploy-preview\.result == 'success'/);
   assert.match(workflow, /zaproxy\/action-baseline@de8ad967d3548d44ef623df22cf95c3b0baf8b25 # v0\.15\.0/);
-  assert.match(workflow, /docker_name: ghcr\.io\/zaproxy\/zaproxy:2\.17\.0/);
+  assert.match(workflow, /docker_name: ghcr\.io\/zaproxy\/zaproxy:2\.17\.1/);
   assert.match(workflow, /rules_file_name: \.zap\/rules\.tsv/);
   assert.match(workflow, /fail_action: true/);
   assert.match(workflow, /allow_issue_writing: false/);
