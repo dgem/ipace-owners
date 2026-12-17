@@ -29,12 +29,12 @@ Static, mobile-first, accessible website built with:
 
 ### Prerequisites
 
-- Node.js 24 LTS
-- npm 9+
-- Go 1.26+
+- Node.js 26 LTS
+- npm 11 (bundled with Node 26)
+- Go 1.27.5+
 - Make
-- Firebase CLI, installed through `npm install`
-- OpenTofu 1.12.3+ for infrastructure changes
+- Firebase CLI 16, installed through `npm install` (Java 25+ for emulators)
+- OpenTofu 1.13+ for infrastructure changes
 
 Most local and CI tasks are exposed through `make`. Run this to list available targets:
 
@@ -51,7 +51,7 @@ make install
 
 Node-backed Make targets verify that the active Node major matches `.nvmrc` and stop with a
 clear error if another runtime is selected. GitHub Actions also reads `.nvmrc`, keeping local,
-CI and deployment work on Node 24 LTS.
+CI and deployment work on Node 26 LTS.
 
 ### Development server
 
@@ -86,10 +86,10 @@ and server-side authorization continue to protect member and admin data.
 Use the latest stable, supported version that is appropriate for production, not simply the
 highest preview or Current release number:
 
-- Node.js uses the latest Active LTS major in `.nvmrc` and `package.json`. Node 24 is the
-  production line; Node 26 remains a Current release until it reaches LTS.
+- Node.js uses the latest Active LTS major in `.nvmrc` and `package.json`. Node 26 is the
+  production line.
 - Go uses the latest runtime supported by second-generation Google Cloud Functions. The
-  module and deployments currently use Go 1.26 / `go126`.
+  module and deployments currently use Go 1.27 / `go127`.
 - OpenTofu uses the current stable release line. Provider constraints follow the latest
   supported major, while `.terraform.lock.hcl` pins the exact reviewed provider versions.
 - npm and Go dependencies use current compatible stable releases recorded in their lock or
@@ -120,7 +120,7 @@ make audit
 Runs the Node audit gate and pinned `govulncheck` analysis for reachable Go vulnerabilities.
 The Node gate warns about the reviewed, upstream-only advisory URLs in
 `security/npm-audit-baseline.json`, and fails on new high or critical findings or a severity
-increase in an accepted finding. The currently unpatched picomatch advisory GHSA-fc5q-39xc-vjpf is accepted only as a temporary build-tooling exception; it remains a warning until an upstream fix is available. GitHub Actions additionally runs CodeQL and dependency review
+increase in an accepted finding. The December 2026 refresh cleared all previous exceptions. GitHub Actions additionally runs CodeQL and dependency review
 on pull requests and a weekly schedule. Firebase PR previews receive a blocking passive OWASP
 ZAP baseline scan after deployment smoke tests pass; it runs in parallel with the opt-in live
 member journey. `package.json` may pin narrow transitive
