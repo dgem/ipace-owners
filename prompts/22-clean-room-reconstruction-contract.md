@@ -315,7 +315,7 @@ vehicle creation and vehicle editing. Keep United Kingdom as the default.
 | `GET /api/public-survey-results?id=survey_what_next_october_2026` | Public | Return only the closed, explicitly published October next-steps survey's aggregate option, selection and preferred-choice counts. Never return identities, free text, response timestamps or arbitrary survey IDs. |
 | `POST /api/admin/reengagement-preview` | Admin claim | Return aggregate counts for consented Join submitters who have not registered. |
 | `POST /api/admin/reengagement-send` | Admin claim | Require the campaign ID, exact eligible count and typed confirmation; recheck registrations and send the next batch of at most ten. |
-| `POST /api/admin/marketing-message-templates` | Admin claim | Load source-controlled marketing-message templates for the September survey invitation and nonrespondent reminders, JLR meeting update, November member-progress update, member referral and group growth, filling aggregate evidence values server-side. |
+| `POST /api/admin/marketing-message-templates` | Admin claim | Load source-controlled marketing-message templates for the September survey invitation and nonrespondent reminders, JLR meeting update, November and December 2026 member-progress updates, member referral and group growth, filling aggregate evidence values server-side. |
 | `POST /api/admin/marketing-message-preview` | Admin claim | Validate prepared or custom Markdown, recalculate the canonical member audience from verified historic Firebase Auth accounts and modern Join registrations, excluding explicit withdrawals, and render a sandboxable preview with no provider side effect. |
 | `POST /api/admin/marketing-message-send` | Admin claim | Recheck that member audience and exact `SEND <count>` confirmation, then reserve each recipient before sending the next batch of at most 100 individual emails. Each continuation considers every currently eligible member, while the recipient ledger skips anyone already recorded for the same campaign. The ledger treats `attempting` and failed deliveries as non-retryable until manual reconciliation, preventing timeout/502 duplicates. Aggregate counters from a pre-ledger sender are diagnostic only and cannot stop a continuation because they identify no recipient. Prepared templates are identified by stable source content rather than changing rendered aggregate values, and all matching legacy ledgers are unioned before sending. Each email has an opaque, recipient-specific unsubscribe link. |
 | `POST /api/admin/marketing-message-deliveries` | Admin claim | Return the masked, recipient-deduplicated union of matching legacy and current delivery ledgers for a marketing message, including attempted, sent and failed states. |
@@ -452,8 +452,9 @@ The optional `SEED_NEXT_STEPS_SURVEY` flag creates the October survey automatica
 authenticated survey access. `NEXT_STEPS_SURVEY_STATUS` is `published` in staging and `draft` in
 production, preserving an explicit production publication decision.
 `MEMBER_FEATURE_ACCESS` is a JSON object with a single `owners-stories` entry controlling
-both the member editor and story viewing. Both environments default to
-`admin,early-adopter,member-experiences-preview`. `all` permits signed-in members; `public`
+both the member editor and story viewing. Both environments use `public`. Only sign private
+`member-stories/<storyId>/<mediaId>` objects in the catalogue. Do not expose account IDs or
+filenames in URLs or captions. `all` permits signed-in members; `public`
 permits anonymous story viewing as well. Authoring and uploads always require a verified member.
 Restricted anonymous and unapproved users see the normal not-found page; Firebase Hosting's
 static shell returns HTTP 200. Signed URLs are bearer links valid for one hour.
@@ -636,7 +637,7 @@ and frozen headers. See prompt 17 for the audit mitigation.
   pinned npm transitive-security overrides while current direct tools still require affected
   ranges; verify them with a zero-result npm audit and the affected CLI/build paths, then
   remove them once upstream dependency ranges include the patched releases.
-- Recreate staging and production workflows, read-only PR validation, repository-owner plus
+- Recreate staging and production workflows, read-only PR validation, trusted author (`dgem`, GitHub user ID `630761`) plus
   same-repository preview deployment gating, approval for all external contributors,
   job-scoped permissions, immutable Action pins including GitHub-maintained actions, Workload Identity Federation,
   serialized staging and production deployment, runtime-authorized public snapshot

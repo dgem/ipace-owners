@@ -173,7 +173,7 @@ proposed survey wording in `docs/next-steps-survey-draft.md`. In staging only, t
 survey is seeded into the existing authenticated member-survey flow for real test
 responses from 9 October to 9 November 2026. Do not describe it as live in production.
 
-Publish `/updates/member-progress-november-2026/` dated 18 November 2026 as a concise public
+Publish `/updates/member-progress-november-2026/` dated 27 November 2026 as a concise public
 member update. It must explain that the most strongly supported direction in the later “what
 next” survey was preparation for a possible legal route, while distinguishing that preference
 from authority to represent members, start proceedings or incur costs. Do not invent or publish
@@ -193,6 +193,29 @@ prepared, verified-member email `member-progress-november-2026` uses
 the same hero, links the update and October results, and offers My Data, feature-test interest,
 vehicle registration and service/fault or Executive Office experience actions,
 and must remain source controlled.
+
+Write `src/updates/member-progress-december-2026.md` in Markdown with the shared update layout.
+Preserve the `#how-to-help` target for email links. Publish `/updates/member-progress-december-2026/` on 17 December 2026 alongside a short
+`member-progress-december-2026` Mass Mailing for the full eligible audience, respecting opt-outs.
+List the December update first after the blank option in the admin Prepared campaign selector.
+Check desktop and mobile selection and preview with the same template ID and no send. Replace the sandboxed preview frame for each new preview so switching campaigns cannot leave it blank.
+Reuse November’s motorway hero and link the article from the email. Acknowledge the reply backlog,
+the time needed for personal replies and the group’s use of AI. Link the UK recall and describe
+JLR’s H572 position for affected MY19–21 cars, distinguishing the effective 90% limit
+from individual 72% fault reports. Ask about later models, full battery swaps and out-of-warranty costs. Cover UK
+articles of association and separate authority, regional teams and story review. Link public Owners’ stories and invite all signed-in members to submit with separate publication permission. Link both pieces to the Companies House record for I-PACE Owners Advocacy Group Limited
+(17637439), incorporated on 15 December 2026. Explain the guarantee structure in the article.
+Describe “Will H572 affect me?” as an alpha for approved early adopters, with estimates still under test.
+Keep the privacy message independent of the alpha implementation. We do not want to
+know where members travel or when. Ask them to keep GPS data and journey files private.
+Sharing is voluntary and the privacy details remain open. Avoid promising a final data
+schema or describing the prototype’s storage choices as policy. Invite readers to review
+and improve the code via the public GitHub repository in the article.
+Explain that H570 or H571 does not incur a second reduction. Avoid implying general availability.
+Link the dated public figures (2,857 joins, 1,412 contributors, 1,438 cars, 1,126 MY19–21)
+and distinguish the goals of 7,000 members and 5,000 cars from InsideEVs’ mid-2024 sales count of 66,750.
+Both pieces ask owners to check country, legal name and volunteering in My Data, register
+each car with optional VIN and share the Join link.
 
 Update article heroes use a shallow 16:7 editorial crop on larger screens so long headlines do
 not push the article text too far down the page. Restore a 16:9 crop on small screens where the
@@ -449,7 +472,7 @@ offer a downloadable sample Excel workbook generated with fictional data only.
 - Include simple social share links for common channels such as X, Facebook, LinkedIn, and
   WhatsApp. Use accessible link text, open external share targets safely with
   `rel="noopener noreferrer"`, and keep the UI restrained.
-- Link the shared footer to `https://github.com/dgem/ipace-owners` using the familiar
+- Link the shared footer to `https://github.com/kanzi/ipace-owners` using the familiar
   monochrome GitHub mark with visible `GitHub` link text. Render the inline SVG with
   `currentColor`, hide it from assistive technology as decorative, and open the repository
   safely in a new tab.

@@ -551,8 +551,14 @@ async function checkPublicStoryCards(viewport, screenshotName) {
     { id: 'story-two', title: 'Finding a way forward', displayName: 'Another owner', bodyMarkdown: 'We want clear communication and a lasting solution for every owner.', media: [], evidence: {} }
   ];
   await page.route('**/api/stories', (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ stories }) }));
-  await page.goto(baseURL + '/member-stories/?site-mode=full', { waitUntil: 'networkidle' });
-  await page.evaluate(() => { window.ipaceGetIdentityToken = async () => 'visual-member-token'; document.dispatchEvent(new CustomEvent('identity:login')); });
+  const anonymousStories = page.waitForRequest('**/api/stories');
+  await page.goto(baseURL + '/member-stories/', { waitUntil: 'networkidle' });
+  assert.equal((await anonymousStories).headers().authorization, undefined);
+  const mobile = viewport.width < 768;
+  if (mobile) await page.locator('#mobile-menu-toggle').click();
+  const menu = page.locator(mobile ? '#mobile-nav' : '.site-nav');
+  await expect(menu.getByRole('link', { name: 'Owners’ stories' })).toBeVisible();
+  if (mobile) await page.locator('#mobile-menu-toggle').click();
   await page.locator('.story-grid .card').first().waitFor({ state: 'visible' });
   await page.evaluate(() => document.querySelectorAll('.cookie-notice').forEach((element) => { element.hidden = true; }));
   assert.equal(await page.locator('.story-grid .card').first().innerText().then(text => text.includes('story-media:')), false);
@@ -1043,8 +1049,17 @@ async function checkPublicEvidenceCounters(url, viewport, screenshotName, showMe
   await page.close();
 }
 
+let decemberEmailHTML;
+
 async function checkMarketingMessages(viewport, screenshotName, reminder = false, previewOnly = false) {
   const page = await browser.newPage({ viewport });
+  const december = {
+    id: 'member-progress-december-2026',
+    name: 'December 2026 — five months on',
+    description: 'Update all consented members on H572, legal preparations and how to help.',
+    subject: 'H572 and the journeys we used to make on one charge',
+    markdown: fs.readFileSync('functions/firebase-go/email-templates/member-progress-december-2026.md', 'utf8').split('\n---\n')[1].trim()
+  };
   const response = {
     id: 'jlr-response-october-2026',
     name: 'JLR response — 2 October 2026',
@@ -1061,7 +1076,7 @@ async function checkMarketingMessages(viewport, screenshotName, reminder = false
   };
   await page.route('**/api/admin/marketing-message-templates', (route) => route.fulfill({
     contentType: 'application/json',
-    body: JSON.stringify({ templates: [response, survey] })
+    body: JSON.stringify({ templates: [december, response, survey] })
   }));
   await page.route('**/api/admin/marketing-message-preview', (route) => route.fulfill({
     contentType: 'application/json',
@@ -1116,6 +1131,32 @@ async function checkMarketingMessages(viewport, screenshotName, reminder = false
     await page.locator('[data-marketing-message-template]').selectOption('');
     assert.equal(await page.locator('[data-marketing-message-markdown]').evaluate((field) => field.readOnly), false);
     assert.equal(await page.locator('[data-marketing-message-send]').isVisible(), false);
+  }
+  if (!reminder) {
+    let sends = 0;
+    await page.route('https://ipace-owners.org/images/member-progress-motorway-v7.png', route => route.fulfill({ path: 'public/images/member-progress-motorway-v7.png' }));
+    await page.route('**/api/admin/marketing-message-send', (route) => { sends += 1; return route.abort(); });
+    await page.route('**/api/admin/marketing-message-preview', (route) => route.fulfill({
+      json: {
+        eligible: 412, subject: december.subject, confirmation: 'SEND 412',
+        html: decemberEmailHTML,
+        text: december.markdown,
+        notice: 'Only members who opted in to group communications are included.'
+      }
+    }));
+    await page.locator('[data-marketing-message-template]').selectOption(december.id);
+    await expect(page.locator('[data-marketing-message-subject]')).toHaveValue(december.subject);
+    await expect(page.locator('[data-marketing-message-markdown]')).toHaveValue(december.markdown);
+    await expect(page.locator('[data-marketing-message-send]')).toBeHidden();
+    const previewRequest = page.waitForRequest('**/api/admin/marketing-message-preview');
+    await page.getByRole('button', { name: 'Preview consented audience' }).click();
+    assert.equal((await previewRequest).postDataJSON().templateId, december.id);
+    await expect(page.frameLocator('[data-marketing-message-html]').getByText('Read the five-month update')).toBeVisible();
+    await expect(page.locator('[data-marketing-message-audience]')).toContainText('412 registered members');
+    await expect(page.locator('[data-marketing-message-confirm-hint]')).toContainText('SEND 412');
+    assert.equal(sends, 0);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
+    await page.screenshot({ path: path.join(outputDir, screenshotName.replace('marketing-messages', 'december-update')), fullPage: true });
   }
   await page.close();
 }
@@ -1231,12 +1272,12 @@ async function checkPostMeetingNextSteps() {
   }
 }
 
-async function checkOctoberResponseEmail() {
-  const fixtureDir = fs.mkdtempSync(path.join(os.tmpdir(), 'october-response-email-'));
+async function checkCampaignEmail(testName, envKey, imageName, imageWidth, prefix) {
+  const fixtureDir = fs.mkdtempSync(path.join(os.tmpdir(), prefix + '-'));
   const fixturePath = path.join(fixtureDir, 'email.html');
   try {
-    execFileSync('go', ['test', '-count=1', '-run', '^TestRenderOctoberResponseEmailFixture$', '.'], {
-      cwd: 'functions/firebase-go', env: { ...process.env, OCTOBER_RESPONSE_EMAIL_PREVIEW: fixturePath }
+    execFileSync('go', ['test', '-count=1', '-run', '^' + testName + '$', '.'], {
+      cwd: 'functions/firebase-go', env: { ...process.env, [envKey]: fixturePath }
     });
     const html = fs.readFileSync(fixturePath, 'utf8');
     for (const width of [800, 390]) {
@@ -1245,13 +1286,18 @@ async function checkOctoberResponseEmail() {
         path: path.join('public/images', path.basename(new URL(route.request().url()).pathname))
       }));
       await page.setContent(html, { waitUntil: 'networkidle' });
-      const hero = page.locator('img[src*="jlr-response-october-2026-email.jpg"]');
+      const hero = page.locator(`img[src*="${imageName}"]`);
       assert.equal(await hero.count(), 1);
-      assert.equal(await hero.evaluate((img) => img.naturalWidth), 1120);
+      assert.equal(await hero.evaluate((img) => img.naturalWidth), imageWidth);
+      if (prefix === 'december-progress-email') {
+        await expect(page.getByText('Read the five-month update')).toBeVisible();
+        await expect(page.locator('a[href*="email-unsubscribe"]')).toBeVisible();
+      }
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
-      await page.screenshot({ path: path.join(outputDir, `jlr-response-email-${width}.png`), fullPage: true });
+      await page.screenshot({ path: path.join(outputDir, `${prefix}-${width}.png`), fullPage: true });
       await page.close();
     }
+    return html;
   } finally {
     fs.rmSync(fixtureDir, { recursive: true, force: true });
   }
@@ -1455,7 +1501,8 @@ try {
   await checkSurveyInsights({ width: 390, height: 844 }, 'mobile');
   await checkSurveyReminder();
   await checkPostMeetingNextSteps();
-  await checkOctoberResponseEmail();
+  await checkCampaignEmail('TestRenderOctoberResponseEmailFixture', 'OCTOBER_RESPONSE_EMAIL_PREVIEW', 'jlr-response-october-2026-email.jpg', 1120, 'jlr-response-email');
+  decemberEmailHTML = await checkCampaignEmail('TestRenderDecemberProgressEmailFixture', 'DECEMBER_PROGRESS_EMAIL_PREVIEW', 'member-progress-motorway-v7.png', 1738, 'december-progress-email');
   await checkPublicContentPage('/updates/', 'Updates', { width: 1440, height: 1000 }, 'updates-list-desktop.png');
   await checkPublicContentPage('/updates/', 'Updates', { width: 390, height: 844 }, 'updates-list-mobile.png');
   await checkPublicContentPage('/updates/member-progress-november-2026/', "Onward, steered by October's survey results and more members helping drive", { width: 1440, height: 1000 }, 'member-progress-update-desktop.png');

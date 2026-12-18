@@ -309,9 +309,13 @@ from `FIREBASE_PROJECT_ID` if the new GitHub environment variable has not been p
 
 Every pull request runs read-only lint, test, and build validation. GitHub requires a
 maintainer to approve workflows from every external contributor. Only pull requests authored
-by the repository owner whose head branch belongs to this repository proceed automatically
+by `dgem` (GitHub user ID `630761`) whose head branch belongs to this repository proceed automatically
 to the `staging` environment and request deployment credentials; all other pull requests stop
 after validation.
+
+The repository moved to `kanzi/ipace-owners`. Set `github_owner = "kanzi"` in both local
+environment tfvars files. Use the transfer checks in prompt 17 before deploying.
+The historical Go module path is unchanged.
 
 PR deployments do not depend on `stage.ipace-owners.org`. The staging workflow first
 creates the PR's Firebase Hosting preview channel and adds the generated hostname to
@@ -332,7 +336,7 @@ GitHub deployer a custom role containing only `firebaseauth.configs.get` and
 `firebaseauth.configs.update`; apply staging infrastructure after changing these permissions
 and before rerunning the preview workflow.
 
-When a same-repository, repository-owner pull request is merged, the staging workflow deletes
+When a same-repository, trusted-author pull request is merged, the staging workflow deletes
 its `pr-<number>` Firebase Hosting preview channel. Closed but unmerged PRs and external PRs are
 left untouched.
 
@@ -479,7 +483,7 @@ sending it through a separately selected transactional email provider.
 
 ### Marketing messages
 
-`/admin/marketing-messages/` is labelled **Mass Mailings** in the admin UI and is the single purpose-built path for group-wide member updates. It includes source-controlled prepared campaigns for the September survey invitation, final-week reminder and closing-day reminder, JLR meeting update and 2 October response, member referral and evidence-growth drive, plus a blank message for new copy. The prior per-recipient versions are no longer routable from the admin API, so group-wide sends cannot accidentally bypass Resend's provider-managed unsubscribe behaviour. Before sending, an administrator sees the current number of canonical-email-deduplicated registered members and must type the exact `SEND <count>` confirmation. The preview has no Resend side effect. Each send attempt writes a privacy-safe Cloud log event with its campaign ID and aggregate delivery counts (accepted, held/failed and remaining), plus the administrator's auth trace code when supplied; recipient addresses and provider message IDs are kept out of Cloud Logging.
+`/admin/marketing-messages/` is labelled **Mass Mailings** in the admin UI and is the single purpose-built path for group-wide member updates. It includes source-controlled prepared campaigns for the September survey invitation, final-week reminder and closing-day reminder, JLR meeting update and 2 October response, November and December 2026 member updates, member referral and evidence-growth drive, plus a blank message for new copy. The prior per-recipient versions are no longer routable from the admin API, so group-wide sends cannot accidentally bypass Resend's provider-managed unsubscribe behaviour. Before sending, an administrator sees the current number of canonical-email-deduplicated registered members and must type the exact `SEND <count>` confirmation. The preview has no Resend side effect. Each send attempt writes a privacy-safe Cloud log event with its campaign ID and aggregate delivery counts (accepted, held/failed and remaining), plus the administrator's auth trace code when supplied; recipient addresses and provider message IDs are kept out of Cloud Logging.
 
 On confirmation, the Function reads the live audience of verified historic Firebase Auth accounts and modern Join registrations, deduplicated by canonical email, then sends the message through Resend's normal email API in resumable batches of 100. All historic accounts were created through a required-contact-consent membership flow; an explicit withdrawal in a Join record, member preferences, or the email unsubscribe link overrides that historic consent. Every continuation rechecks that live audience while the recipient ledger skips anyone already recorded for the same prepared message. Before calling Resend, it atomically reserves each recipient in Firestore; an `attempting` or failed record is never retried automatically, including after a provider timeout or 502. This prevents a whole batch — or an uncertain recipient — being replayed. Aggregate failure counters left by pre-ledger versions are audit warnings only: they cannot identify a recipient, so delivery continues exclusively from the per-recipient ledger. The admin UI shows the masked delivery ledger so an operator can reconcile recorded failures before deciding on any manual follow-up. Only a member's email address and first name are sent to Resend; no vehicle, survey, evidence, or Firebase identity data is transferred. The message may use `{{firstName}}`; every email includes an opaque, recipient-specific unsubscribe link that updates the member's communications consent without requiring sign-in.
 
@@ -654,7 +658,7 @@ records delivery status and the Resend message ID incrementally. Re-run dry mode
 before any campaign because the eligible count falls as members complete sign-in. Check the Resend
 plan's daily quota before sending; a free transactional plan cannot deliver 150 messages in one day.
 
-GitHub Actions automatically deploys repository-owner same-repository PRs to Firebase Hosting preview channels and
+GitHub Actions automatically deploys trusted-author same-repository PRs to Firebase Hosting preview channels and
 deploys `main` to the production Firebase Hosting site. Production deployments are serialized
 without cancellation so closely timed merges cannot race Cloud Functions operations.
 
@@ -926,9 +930,12 @@ Remove unwanted administrators from the map and apply before disabling managemen
 ## Known limitations
 
 The non-secret `MEMBER_FEATURE_ACCESS` JSON object controls Owners’ stories viewing and
-member authoring through the single `owners-stories` rule. The default permits `admin`,
-`early-adopter`, and the existing `member-experiences-preview` role. `all` permits signed-in
-members; `public` also permits anonymous viewing. Authoring and media uploads always require
+member authoring through the single `owners-stories` rule. Staging and production use
+`public` so signed-out visitors see Owners’ stories and can read published accounts.
+`all` limits viewing to signed-in members. Published media use private, signed links
+with random story and media IDs. Keep account IDs and original filenames out of those links.
+Generate public inline labels from media type and position. Older editor captions can contain
+filenames, so retain those captions only in private records. Authoring and media uploads always require
 a signed-in member. `off` disables access. `GET /api/member/features` resolves the rule for
 the current visitor. Versioned member callout dismissals are saved
 through `GET/POST /api/member/notifications`.
