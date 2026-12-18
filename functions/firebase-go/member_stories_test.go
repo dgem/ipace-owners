@@ -1,7 +1,9 @@
 package ipace
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -304,5 +306,50 @@ func TestStoryUploadCompletionOnlyTakesPendingObjects(t *testing.T) {
 	media.Object = storyMediaObject("storyID", media.ID)
 	if pendingStoryUpload(media, "photoID") {
 		t.Fatal("retained objects must never be deleted on retry")
+	}
+}
+
+func TestPrepareStoryPublication(t *testing.T) {
+	const legacy = "member-stories/owner/story/photo.jpg"
+	const retained = "member-stories/story/photo"
+	for _, tc := range []struct {
+		name, source string
+		wantCopies   int
+		wantFailure  bool
+	}{
+		{"legacy", legacy, 1, false},
+		{"already migrated", retained, 0, false},
+		{"different owner", "member-stories/other/story/photo.jpg", 0, true},
+		{"unexpected path", "pending/story/photo", 0, true},
+		{"second copy fails", legacy, 2, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			story := memberStory{ID: "story", Title: "My experience", IdentityUserID: "owner", Status: "approved",
+				Media: []memberStoryMedia{{ID: "photo", Name: "original.jpg", Object: tc.source, Status: "ready"}}}
+			if tc.wantCopies == 2 {
+				story.Media = append(story.Media, memberStoryMedia{ID: "clip", Name: "movie.mp4", Object: "member-stories/owner/story/clip.mp4", Status: "ready"})
+			}
+			copies := 0
+			err := prepareStoryPublication(t.Context(), &story, func(_ context.Context, from, to string) error {
+				copies++
+				if copies == 2 {
+					return errors.New("storage unavailable")
+				}
+				if from != legacy || to != retained {
+					t.Fatal("wrong copy source or destination")
+				}
+				return nil
+			})
+			if (err != nil) != tc.wantFailure || copies != tc.wantCopies {
+				t.Fatalf("copies %d, error %v", copies, err)
+			}
+			if tc.wantFailure {
+				if story.Status != "approved" || !story.PublishedAt.IsZero() || story.Slug != "" || story.Media[0].Object != tc.source {
+					t.Fatal("failed migration changed the approved story")
+				}
+			} else if story.Status != "published" || story.PublishedAt.IsZero() || story.Slug == "" || story.Media[0].Object != retained {
+				t.Fatal("incomplete publication")
+			}
+		})
 	}
 }

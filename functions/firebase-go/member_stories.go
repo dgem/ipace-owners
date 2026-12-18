@@ -949,13 +949,10 @@ func AdminStories(w http.ResponseWriter, r *http.Request) {
 				}
 				story.Status = "approved"
 			} else if input.Action == "publish" {
-				if story.Status != "approved" || storyApprovalError(story) != "" || prepareStoryPublication(r.Context(), &story) != nil {
+				if story.Status != "approved" || storyApprovalError(story) != "" || prepareStoryPublication(r.Context(), &story, copyStoryAttachment) != nil {
 					failed = append(failed, id)
 					continue
 				}
-				story.Status = "published"
-				story.PublishedAt = time.Now().UTC()
-				story.Slug = storySlug(story.Title, story.ID)
 			} else {
 				story.Status = "archived"
 			}
@@ -1040,13 +1037,10 @@ func AdminStories(w http.ResponseWriter, r *http.Request) {
 				writeJSON(w, 409, map[string]any{"error": message})
 				return
 			}
-			if err := prepareStoryPublication(r.Context(), &story); err != nil {
+			if err := prepareStoryPublication(r.Context(), &story, copyStoryAttachment); err != nil {
 				writeJSON(w, 500, map[string]any{"error": "Could not prepare story media for publication"})
 				return
 			}
-			story.Status = "published"
-			story.PublishedAt = time.Now().UTC()
-			story.Slug = storySlug(story.Title, story.ID)
 		default:
 			writeJSON(w, 400, map[string]any{"error": "Unknown review action"})
 			return
@@ -1102,30 +1096,40 @@ func storyMediaObject(storyID, mediaID string) string {
 	return "member-stories/" + storyID + "/" + mediaID
 }
 
-// Older drafts may still have owner-specific keys. Copy before publishing, keeping
-// the original private object for existing revisions and concurrent edits.
-func prepareStoryPublication(ctx context.Context, story *memberStory) error {
-	for i, media := range story.Media {
-		key := storyMediaObject(story.ID, media.ID)
-		if media.Object == key {
+func copyStoryAttachment(ctx context.Context, source, destination string) error {
+	client, err := gcsClient(ctx)
+	if err != nil {
+		return err
+	}
+	bucket := client.Bucket(storyMediaBucket())
+	copier := bucket.Object(destination).CopierFrom(bucket.Object(source))
+	copier.CacheControl = "private, no-store"
+	_, err = copier.Run(ctx)
+	return err
+}
+
+// Single and bulk publication share the same transition. Retain original
+// objects for previous revisions and commit references only after all copies.
+func prepareStoryPublication(ctx context.Context, story *memberStory, copyAttachment func(context.Context, string, string) error) error {
+	media := append([]memberStoryMedia(nil), story.Media...)
+	for i, item := range media {
+		key := storyMediaObject(story.ID, item.ID)
+		if item.Object == key {
 			continue
 		}
-		legacy := "member-stories/" + story.IdentityUserID + "/" + story.ID + "/" + media.ID
-		if media.Object != legacy+filepath.Ext(media.Name) {
+		legacy := "member-stories/" + story.IdentityUserID + "/" + story.ID + "/" + item.ID
+		if item.Object != legacy+filepath.Ext(item.Name) {
 			return errors.New("unexpected story attachment path")
 		}
-		client, err := gcsClient(ctx)
-		if err != nil {
+		if err := copyAttachment(ctx, item.Object, key); err != nil {
 			return err
 		}
-		bucket := client.Bucket(storyMediaBucket())
-		copier := bucket.Object(key).CopierFrom(bucket.Object(media.Object))
-		copier.CacheControl = "private, no-store"
-		if _, err := copier.Run(ctx); err != nil {
-			return err
-		}
-		story.Media[i].Object = key
+		media[i].Object = key
 	}
+	story.Media = media
+	story.Status = "published"
+	story.PublishedAt = time.Now().UTC()
+	story.Slug = storySlug(story.Title, story.ID)
 	return nil
 }
 

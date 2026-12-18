@@ -31,7 +31,10 @@ Build a member-experience workflow that turns personal experience into consented
 - Store pending and completed objects under `pending/<storyId>/<mediaId>` and
   `member-stories/<storyId>/<mediaId>` using Firestore-generated identifiers. Never include
   a member UID or original filename. Before individual or bulk publication, copy legacy
-  owner-keyed attachments to the private opaque location. Fail closed before signing
+  owner-keyed attachments to the private opaque location. Both publication routes share
+  one transition. Leave the approved record and its references unchanged if any copy fails.
+  Test legacy, already migrated and unexpected keys and a failure after a successful copy.
+  Fail closed before signing
   unrecognised paths, unpublished, deleted, unconsented or incomplete records. Use generic
   media labels and replace filename-derived Markdown captions while preserving authored alt text.
 - Wait for Firebase's initial identity restoration before resolving and caching feature access, including on public pages and direct story links; the first `identity:ready` event may already contain a signed-in user and is not an `identity:login` event. Recheck feature access on subsequent login.
