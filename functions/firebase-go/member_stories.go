@@ -1133,11 +1133,39 @@ func prepareStoryPublication(ctx context.Context, story *memberStory, copyAttach
 	return nil
 }
 
+// Legacy editors mixed filenames and descriptions in the same untrusted field.
+// Rebuild inline media from known IDs instead of guessing how a filename was
+// trimmed, shortened, escaped or normalised. Never pass malformed markup through.
+func publicStoryMarkdown(body string, labels map[string]string) (string, bool) {
+	var out strings.Builder
+	plain := func(text string) bool {
+		return !strings.Contains(text, "![") && !strings.Contains(text, "](story-media:")
+	}
+	for _, match := range publicStoryMediaRef.FindAllStringSubmatch(body, -1) {
+		before, after, _ := strings.Cut(body, match[0])
+		label, ok := labels[match[1]]
+		if !ok || !plain(before) {
+			return "", false
+		}
+		out.WriteString(before)
+		out.WriteString("![" + label + "](story-media:" + match[1] + ")")
+		body = after
+	}
+	if !plain(body) {
+		return "", false
+	}
+	out.WriteString(body)
+	return out.String(), true
+}
+
+var publicStoryMediaRef = regexp.MustCompile(`!\[[^\]]*\]\(story-media:([a-zA-Z0-9_-]+)\)`)
+
 // Fail closed before signing anything, including for older published records.
 func preparePublicStory(story *memberStory) bool {
 	if story.Status != "published" || !story.DeletedAt.IsZero() || !story.Consent.Website || !story.Consent.Truthful {
 		return false
 	}
+	labels := make(map[string]string, len(story.Media))
 	for i, media := range story.Media {
 		if !story.Consent.Copyright || media.Status != "ready" || media.Object != storyMediaObject(story.ID, media.ID) ||
 			(story.IdentityUserID != "" && strings.Contains(media.ID, story.IdentityUserID)) {
@@ -1148,13 +1176,15 @@ func preparePublicStory(story *memberStory) bool {
 			label = "Video"
 		}
 		label += " " + strconv.Itoa(i+1)
-		// The editors used to populate Markdown alt text from the local filename.
-		alt := strings.NewReplacer("[", "", "]", "").Replace(media.Name)
-		ref := "](story-media:" + media.ID + ")"
-		story.BodyMarkdown = strings.ReplaceAll(story.BodyMarkdown, "!["+alt+ref, "!["+label+ref)
+		labels[media.ID] = label
 		story.Media[i].Name = label
 		story.Media[i].URL = ""
 	}
+	body, ok := publicStoryMarkdown(story.BodyMarkdown, labels)
+	if !ok {
+		return false
+	}
+	story.BodyMarkdown = body
 	if uid := story.IdentityUserID; uid != "" {
 		for _, field := range []string{story.ID, story.Slug, story.Title, story.DisplayName, story.BodyMarkdown} {
 			if strings.Contains(field, uid) {

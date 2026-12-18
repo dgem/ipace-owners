@@ -278,8 +278,8 @@ func TestPublishedStoryPrivacy(t *testing.T) {
 			t.Fatalf("private data in public story: %s", data)
 		}
 	}
-	if !strings.Contains(string(data), "Photo 1") || !strings.Contains(string(data), "Battery warning") {
-		t.Fatal("missing safe replacement or authored alt text")
+	if !strings.Contains(string(data), "Photo 1") || strings.Contains(string(data), "Battery warning") {
+		t.Fatal("expected generated labels for all inline media")
 	}
 	for name, change := range map[string]func(*memberStory){
 		"legacy key":          func(s *memberStory) { s.Media[0].Object = "member-stories/" + uid + "/storyID/photoID.jpg" },
@@ -351,5 +351,21 @@ func TestPrepareStoryPublication(t *testing.T) {
 				t.Fatal("incomplete publication")
 			}
 		})
+	}
+}
+
+func TestPublicStoryMarkdownNeverUsesPrivateCaptions(t *testing.T) {
+	labels := map[string]string{"a": "Photo 1", "b": "Video 2"}
+	for _, alt := range []string{" Owner Name.jpg ", strings.Repeat("x", 200) + ".jpg", "A &amp; B.jpg", "Cafe\u0301.png", "Owner\nName", "Owner[1", "private-uid-123"} {
+		body := "Before ![" + alt + "](story-media:a) and ![" + alt + "](story-media:b) after."
+		got, ok := publicStoryMarkdown(body, labels)
+		if !ok || got != "Before ![Photo 1](story-media:a) and ![Video 2](story-media:b) after." {
+			t.Fatal("untrusted caption survived or surrounding prose changed")
+		}
+	}
+	for _, body := range []string{"![Owner](story-media:unknown)", "![Owner]name](story-media:a)", "![Owner](story-media:a", "![Owner](https://example.org)"} {
+		if _, ok := publicStoryMarkdown(body, labels); ok {
+			t.Fatal("unsafe or malformed media reference was accepted")
+		}
 	}
 }

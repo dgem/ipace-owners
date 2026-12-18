@@ -933,7 +933,9 @@ The non-secret `MEMBER_FEATURE_ACCESS` JSON object controls Owners’ stories vi
 member authoring through the single `owners-stories` rule. Staging and production use
 `public` so signed-out visitors see Owners’ stories and can read published accounts.
 `all` limits viewing to signed-in members. Published media use private, signed links
-with random story and media IDs. Keep account IDs and original filenames out of those links. Authoring and media uploads always require
+with random story and media IDs. Keep account IDs and original filenames out of those links.
+Generate public inline labels from media type and position. Older editor captions can contain
+filenames, so retain those captions only in private records. Authoring and media uploads always require
 a signed-in member. `off` disables access. `GET /api/member/features` resolves the rule for
 the current visitor. Versioned member callout dismissals are saved
 through `GET/POST /api/member/notifications`.

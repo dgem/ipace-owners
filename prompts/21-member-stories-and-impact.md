@@ -36,7 +36,10 @@ Build a member-experience workflow that turns personal experience into consented
   Test legacy, already migrated and unexpected keys and a failure after a successful copy.
   Fail closed before signing
   unrecognised paths, unpublished, deleted, unconsented or incomplete records. Use generic
-  media labels and replace filename-derived Markdown captions while preserving authored alt text.
+  media labels and rebuild every public inline media reference from its validated ID
+  and ordinal. Legacy alt text has no reliable provenance. Never compare it with a
+  trimmed or shortened filename. Keep the original in private drafts, retain surrounding
+  prose and withhold malformed or unknown media references.
 - Wait for Firebase's initial identity restoration before resolving and caching feature access, including on public pages and direct story links; the first `identity:ready` event may already contain a signed-in user and is not an `identity:login` event. Recheck feature access on subsequent login.
 - Public pages show the member's story with an anonymised summary of the linked evidence and links inviting readers to register or add their own vehicle records.
 - Show “Owners’ stories” in both launch and full navigation only to users allowed by the visibility rule; use the same title for the catalogue page and its story context.
