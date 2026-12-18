@@ -16,6 +16,8 @@ test('built Updates listing includes Nunjucks and Markdown posts newest first', 
   assert.ok(listing.content.includes(december) && listing.content.indexOf(december) < listing.content.indexOf(progress));
   const article = pages.find((page) => page.url === '/updates/member-progress-december-2026/');
   assert.ok(article);
+  assert.ok(article.content.includes('href="https://find-and-update.company-information.service.gov.uk/company/17637439"'));
+  assert.ok(article.content.includes('Will H572 affect me?'));
   for (const link of ['/member/account/', '/member/dashboard/', '/join/', '/member/stories/', '/']) {
     assert.ok(article.content.includes('href="' + link + '"') && pages.some((page) => page.url === link), link);
   }

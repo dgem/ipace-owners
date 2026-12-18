@@ -10,9 +10,9 @@ Hi {{firstName}},
 
 If you’ve emailed us and heard nothing back, we’re sorry. We read your messages. We’re independent volunteers fitting this around day jobs, and we’ve fallen behind. We use AI to help build the site, but we write our replies to you ourselves.
 
-JLR says H572 will leave most affected owners with the equivalent of a 90% charge limit. Which journeys will now need an extra stop? We’re testing ways to estimate that without asking for your location history.
+On 15 December we registered [I-PACE Owners Advocacy Group Limited](https://find-and-update.company-information.service.gov.uk/company/17637439) in the UK. Tim is leading the next steps. Members in Norway and France are exploring local options too.
 
-Tim is leading UK legal preparations. Members in Norway and France are exploring local options too.
+**Will H572 affect me?** We’ve built a calculator that uses your InControl journeys to estimate which days might need an extra charge under a 90% limit. Your files stay in your browser. Sharing a summary is optional. We’ll invite early adopters first.
 
 [Read the five-month update](https://ipace-owners.org/updates/member-progress-december-2026/){.button}
 
