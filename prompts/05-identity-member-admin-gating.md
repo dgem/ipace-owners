@@ -19,6 +19,9 @@ unset country, and page through results. Feature-testing interest and approved a
 explicit approval or revocation is available for opted-in members. Its
 admin-only `POST /api/admin/feature-testers` action grants or revokes only the
 `member-experiences-preview` Firebase custom role, preserving every unrelated claim and role.
+This approved cohort can also use the InControl comparison. Keep the legacy role name
+so existing approvals work. Require feature access server-side on all journey operations.
+
 Join records can lack a Firebase UID; keep opted-in records visible and resolve their email to
 an existing Firebase account server-side when approving, reporting a missing account as an error.
 An approved member must refresh their sign-in token (usually by signing out and in) before the
