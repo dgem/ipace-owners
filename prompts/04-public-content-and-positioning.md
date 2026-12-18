@@ -204,7 +204,12 @@ report of JLR’s H572 position for affected MY19–21 cars, distinguishing the 
 from individual 72% fault reports. Ask about later models and out-of-warranty costs. Cover UK
 articles of association and separate authority, regional teams and story review. Link public Owners’ stories and invite all signed-in members to submit with separate publication permission. Link both pieces to the Companies House record for I-PACE Owners Advocacy Group Limited
 (17637439), incorporated on 15 December 2026. Explain the guarantee structure in the article.
-Describe “Will H572 affect me?” as built, with invitations for approved early adopters first.
+Describe “Will H572 affect me?” as an alpha for approved early adopters, with estimates still under test.
+Mention the app limit of 300 journeys per export and selecting batches together in both pieces. Explain matching times, file limits and per-car replacement in the article.
+Link the public calculation source in both pieces and invite contributions using fictional examples.
+Explain that only the browser needs dates and times to group same-day trips. The optional
+per-car summary excludes location data, journey identifiers and timestamps. Distinguish
+aggregate driving time, speed bands, energy used and recovered, range and estimation inputs.
 Explain local processing, optional summary sharing, daily return trips and no second reduction
 for a car already limited by H570 or H571. Avoid implying general availability. Never solicit GPS logs.
 Link the dated public figures (2,857 joins, 1,412 contributors, 1,438 cars, 1,126 MY19–21)

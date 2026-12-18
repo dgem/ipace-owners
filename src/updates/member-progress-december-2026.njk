@@ -1,8 +1,8 @@
 ---
 title: "H572 and the journeys we used to make on one charge"
 date: 2026-12-17
-summary: "We’ve registered our UK company and built a calculator to help you see which journeys might need an extra charge under H572."
-description: "How our new InControl calculator estimates the impact of H572, what UK incorporation means for members and how to volunteer for early access."
+summary: "We’ve registered our UK company and built an alpha version of our calculator to help you see which journeys might need an extra charge under H572."
+description: "How the alpha version of our InControl calculator estimates the impact of H572, what UK incorporation means for members and how to volunteer for early access."
 layout: update.njk
 eyebrow: Member update · December 2026
 seoType: article
@@ -31,11 +31,19 @@ heroImageAlt: "An I-PACE convoy approaches motorway signs for Europe and beyond,
 
 <p>Think of a regular family visit you used to manage on one charge. Now add a detour, a wait for a charger, the difference between home and public charging prices and a round of drinks. How often would you make that stop in a year?</p>
 
-<p>We’ve built a calculator to help you answer that question using your Jaguar InControl journeys. It compares a full charge with a 90% limit. It adds up the trips you made each day, so it can spot a return journey that might need a top-up even if each leg looks easy on its own. If H570 or H571 already limited your car to 90%, the calculator won’t take another 10% off.</p>
+<p>We’ve built an <strong>alpha version</strong> of our H572 calculator. We need your help to check its estimates. It compares a full charge with a 90% limit. If H570 or H571 already limited your car to 90%, the calculator won’t take another 10% off.</p>
 
-<p>Your files stay in your browser. Please don’t email them to us. You’ll see your results before deciding whether to save a summary for your car and contribute to the group totals. The summary includes total driving time, but leaves out locations, routes and the times you set off and arrived.</p>
+<p>The InControl app exports up to 300 journeys at a time. For a longer history, <strong>select all your files for one car together</strong> (up to 30 files and 20 MB in total). The calculator counts trips with matching start and end times once, even if two exports overlap. Saving a new summary replaces the previous one for that car.</p>
 
-<p>We’ll invite early adopters to try it first. To volunteer, tick “I want to try new member features before wider release” in <a href="/member/account/">My Data</a>. Once you have access, <a href="/member/dashboard/">choose your car</a> and open “How would H572’s 90% limit affect my journeys?”</p>
+<p>Your browser uses the dates and times in your Jaguar InControl export to group trips by day. That way, a stop for lunch doesn’t hide the mileage you still need to get home. It assumes you started the day fully charged and didn’t recharge along the way. It can’t tell whether you actually stopped to charge.</p>
+
+<p><strong>We don’t need your location and we won’t upload it.</strong> Your files stay in your browser. Please don’t email them to us. You can see your results without sharing anything from your journeys.</p>
+
+<p>If you choose to save a summary for your car, it contributes to the group totals. It includes trip and day counts, distance, driving time, speed bands, energy used and recovered where available, and your range and estimation settings. It contains no GPS coordinates, addresses, routes, dates, departure or arrival times, or individual journey IDs.</p>
+
+<p>You can <a href="https://github.com/kanzi/ipace-owners/blob/81b3a0dbfe666870147fefe4efe2fef7f5ea0eaf/src/assets/js/journey-analysis.js">read the calculation code on GitHub</a>. If you spot a problem or have an idea, <a href="https://github.com/kanzi/ipace-owners">help us improve it</a>. Please use made-up examples so your journeys stay private.</p>
+
+<p>We’ll invite approved early adopters to test the alpha. To volunteer, tick “I want to try new member features before wider release” in <a href="/member/account/">My Data</a>. Once you have access, <a href="/member/dashboard/">choose your car</a> and open “How would H572’s 90% limit affect my journeys?”</p>
 
 <h2>We’ve registered our UK company</h2>
 

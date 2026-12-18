@@ -18,6 +18,10 @@ test('built Updates listing includes Nunjucks and Markdown posts newest first', 
   assert.ok(article);
   assert.ok(article.content.includes('href="https://find-and-update.company-information.service.gov.uk/company/17637439"'));
   assert.ok(article.content.includes('Will H572 affect me?'));
+  assert.ok(article.content.includes('alpha version'));
+  assert.ok(article.content.includes('up to 300 journeys'));
+  assert.ok(article.content.includes('no GPS coordinates'));
+  assert.match(article.content, /github\.com\/kanzi\/ipace-owners\/blob\/[a-f0-9]{40}\/src\/assets\/js\/journey-analysis\.js/);
   for (const link of ['/member/account/', '/member/dashboard/', '/join/', '/member/stories/', '/']) {
     assert.ok(article.content.includes('href="' + link + '"') && pages.some((page) => page.url === link), link);
   }

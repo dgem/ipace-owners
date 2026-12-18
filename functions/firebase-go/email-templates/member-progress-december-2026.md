@@ -12,7 +12,9 @@ If you’ve emailed us and heard nothing back, we’re sorry. We read your messa
 
 On 15 December we registered [I-PACE Owners Advocacy Group Limited](https://find-and-update.company-information.service.gov.uk/company/17637439) in the UK. Tim is leading the next steps. Members in Norway and France are exploring local options too.
 
-**Will H572 affect me?** We’ve built a calculator that uses your InControl journeys to estimate which days might need an extra charge under a 90% limit. Your files stay in your browser. Sharing a summary is optional. We’ll invite early adopters first.
+**Will H572 affect me?** We’ve built an alpha version of a calculator that uses your InControl journeys to estimate when a 90% limit might mean an extra stop. We’ll invite approved early adopters to test it.
+
+The InControl app exports up to 300 journeys at a time. You can select several files together. Your files stay in your browser. We won’t upload your location. Sharing a summary is optional. You can [read the code and help improve it](https://github.com/kanzi/ipace-owners/blob/81b3a0dbfe666870147fefe4efe2fef7f5ea0eaf/src/assets/js/journey-analysis.js).
 
 [Read the five-month update](https://ipace-owners.org/updates/member-progress-december-2026/){.button}
 
