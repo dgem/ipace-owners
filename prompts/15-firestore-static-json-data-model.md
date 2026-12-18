@@ -163,3 +163,9 @@ Update or add tests for:
 - Run `make build`.
 - Run `GOCACHE=/tmp/ipace-owners-go-build make test-go` or `go test ./...` in `functions/firebase-go`.
 - Confirm no private member/account JSON appears under `_site/`.
+
+## Journey summaries
+
+Store only the validated summary from prompt 16 in `journeySummaries/{vehicleId}`.
+Replace instead of appending. Delete alongside its vehicle and omit from generated
+snapshots. Read through the authenticated API only. Never store raw InControl data.

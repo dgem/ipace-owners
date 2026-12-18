@@ -1177,3 +1177,26 @@ charts and frozen headers are preserved; the security audit remains enabled.
 The mocked story upload browser test runs with `npm run test:e2e:stories` after installing the Playwright Chromium browser. It exercises the editor and upload API handoff without using a member account.
 
 Members can soft-delete an experience after typing DELETE. Deleted experiences are hidden from member lists, exports and public output; administrators can inspect them with the deleted status filter and can soft-delete stories after confirmation.
+
+## InControl journey impact
+
+Under My Data, choose a vehicle and expand the 90% comparison. `journey-analysis.js`
+reads the seven-column InControl format (ID, start date/time, end date/time, two addresses)
+locally. That format has no distance or energy measurements. Supply an average speed
+for distance estimates and optionally a consumption figure for missing kWh. Headered
+exports can provide Start Date, Start Time, End Date, End Time, Distance (km) or
+Distance (miles), and Energy Used (kWh). Dates are day first or ISO. Use 24-hour times.
+Combine files in one selection to deduplicate matching start/end pairs.
+
+`journey-widget.js` compares each trip and each start day's total against the original
+range and 90% of that same range, even for cars already limited. Days between the two
+thresholds might need extra charging under a full-start, no-top-up scenario. These are
+estimates. The file cannot establish actual charge levels or stops. Trip durations use
+the exported local clock times and can be affected by clock changes.
+
+Only an explicit save posts a bounded numeric summary to `/api/member/journeys`.
+GET and DELETE take `vehicleId`. All methods verify ownership. Re-import replaces
+`journeySummaries/{vehicleId}`. No journey rows, coordinates, address lookups, CSV files
+or precise dates are persisted. The admin dashboard loads `GET /api/admin/journeys`
+on demand. Compare measured and estimated distance groups separately. Counts are per
+car and period, not unique people. See prompt 16 for schema and calculation details.

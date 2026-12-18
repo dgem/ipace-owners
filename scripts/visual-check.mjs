@@ -834,6 +834,91 @@ async function checkMemberAccountManagement(viewport, screenshotName) {
   await page.close();
 }
 
+async function checkJourneyImpact(viewport) {
+  const page = await browser.newPage({ viewport });
+  await mockMemberPresentation(page);
+  let summary = null;
+  let writes = 0;
+  await page.route('**/api/member/journeys**', async (route) => {
+    const request = route.request();
+    assert.equal(request.headers().authorization, 'Bearer visual-member-token');
+    if (request.method() === 'POST') {
+      writes++;
+      assert.doesNotMatch(request.postData(), /Private|2025|2026|02:00|9876543210123|csv|address|latitude/i);
+      const body = request.postDataJSON();
+      assert.equal(body.vehicleId, 'vehicle-example');
+      summary = body.summary;
+    }
+    if (request.method() === 'DELETE') summary = null;
+    await route.fulfill({json:{summary}});
+  });
+  await page.goto(baseURL + '/member/dashboard/', { waitUntil: 'networkidle' });
+  await page.evaluate(() => {
+    window.ipaceGetIdentityToken = async () => 'visual-member-token';
+    document.querySelectorAll('[data-auth-content]').forEach((element) => { element.hidden = false; });
+    document.querySelectorAll('[data-auth-pending], [data-auth-login-gate]').forEach((element) => { element.hidden = true; });
+    document.querySelectorAll('[data-requires-auth]').forEach((element) => { element.style.display = ''; });
+    document.querySelectorAll('[data-requires-guest], .cookie-notice').forEach((element) => {
+      if (element.classList.contains('cookie-notice')) element.hidden = true;
+      else element.style.display = 'none';
+    });
+    const container = document.querySelector('[data-auth-container]');
+    document.dispatchEvent(new CustomEvent('member:data', {
+      detail: {
+        container,
+        data: {
+          vehicleRecords: [{
+            id: 'vehicle-example',
+            vehicle: { registration: 'EXAMPLE', modelYear: '2021', country: 'United Kingdom', mileage: 42000 }
+          }],
+          batteryReadings: [],
+          serviceEvents: []
+        }
+      }
+    }));
+  });
+  await page.waitForFunction(() => document.querySelector('[data-vehicle-workspace]').dataset.serviceProvidersReady === 'true');
+  const widget = page.locator('[data-journey-root]');
+  const load = page.waitForResponse('**/api/member/journeys**');
+  await widget.locator('summary').first().click();
+  await load;
+  await widget.locator('input[type=file]').setInputFiles({name:'Private.csv', mimeType:'text/csv', buffer:Buffer.from([
+    '9876543210123,01/02/2025,02:00,01/02/2025,04:00,"Private, address",End',
+    '9876543210124,01/02/2025,09:00,01/02/2025,10:50,End,Private',
+    '9876543210125,01/02/2026,12:00,01/02/2026,12:10,Private,End'
+  ].join('\n'))});
+  await widget.locator('[name=range]').fill('200');
+  await widget.locator('[name=speed]').fill('50');
+  await widget.locator('[name=period]').selectOption('split');
+  await widget.locator('[name=change]').fill('2026-01-01');
+  await widget.getByText('See my results').click();
+  await expect(widget.locator('[data-result]')).toContainText('1 of 1');
+  await expect(widget.locator('[data-result]')).toContainText('Already limited');
+  assert.equal(writes, 0);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.addStyleTag({content: '.site-header {position:static !important}'});
+  await widget.screenshot({path:path.join(outputDir, `journey-impact-${viewport.width}.png`)});
+  await widget.locator('[data-save]').click();
+  await expect(widget.locator('[data-status]')).toContainText('Summary saved');
+  assert.equal(writes, 1);
+  const groups = summary.groups;
+  page.once('dialog', (dialog) => dialog.accept());
+  await widget.locator('[data-remove]').click();
+  await expect(widget.locator('[data-status]')).toContainText('Summary removed');
+  assert.equal(summary, null);
+  await page.route('**/api/admin/journeys', (route) => route.fulfill({json:{estimated:{vehicles:1, groups}}}));
+  await page.goto(baseURL + '/admin/', {waitUntil:'networkidle'});
+  await revealAdminState(page);
+  await page.evaluate(() => { window.ipaceGetIdentityToken = async () => 'visual-admin-token'; });
+  await page.locator('[data-journey-totals]').click();
+  await expect(page.locator('[data-journey-report]')).toContainText('Includes estimated distances');
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
+  await page.addStyleTag({content: '.site-header {position:static !important}'});
+  await page.locator('.journey-widget').screenshot({path:path.join(outputDir, `journey-admin-${viewport.width}.png`)});
+  await page.close();
+}
+
 async function checkServiceRecordForm(viewport, screenshotName) {
   const page = await browser.newPage({ viewport });
   await mockMemberPresentation(page);
@@ -1478,7 +1563,11 @@ async function checkSurveyInsights(viewport, suffix) {
 }
 
 try {
-  if (process.env.VISUAL_FOCUS === 'member-progress') {
+  await checkJourneyImpact({width:1440, height:1000});
+  await checkJourneyImpact({width:390, height:844});
+  if (process.env.VISUAL_FOCUS === 'journeys') {
+    console.log('Journey checks passed');
+  } else if (process.env.VISUAL_FOCUS === 'member-progress') {
     await checkPublicContentPage('/updates/member-progress-november-2026/', 'What members asked us to do next', { width: 1440, height: 1000 }, 'member-progress-update-desktop.png');
     await checkPublicContentPage('/updates/member-progress-november-2026/', 'What members asked us to do next', { width: 390, height: 844 }, 'member-progress-update-mobile.png');
     console.log(`Focused member-progress visual checks passed; screenshots written to ${outputDir}`);
