@@ -21,7 +21,7 @@ Firestore is the source of truth for:
   reference, server-derived fix duration, courtesy vehicle, parts-delay range, goodwill
   payment received, miles driven whilst faulty, warranty-cover, and dispute fields;
 - future payment amount, expense, evidence-upload, responsibility-publication, and review data;
-- admin review state, verification levels, and audit events.
+- admin review state, verification levels, and verification decisions.
 - email campaign parent records and hashed per-recipient delivery ledgers.
 
 Use Go Cloud Functions with the Firebase Admin SDK and Firestore client. Do not make
@@ -97,6 +97,8 @@ refresh fails, serve the last valid aggregate snapshot rather than failing the p
 
 ## Collection Inventory
 
+Keep [the data map](../doc/README.md) in sync with document keys, links, stored copies, publication boundaries, external transfers and deletion. Maintain renderable Mermaid diagrams with synthetic labels.
+
 Implemented collections:
 
 - `members`
@@ -106,6 +108,13 @@ Implemented collections:
   reading for compatibility
 - `serviceEvents` as member-editable vehicle history with ownership and review metadata
 - `memberSnapshots`
+- `memberProfiles` with `representationChoices` history
+- `memberVerification` and `memberAddressLookupQuota`
+- `memberNotificationDismissals/{uid}/items`
+- `memberStories` and `storyImpactEvents`
+- `surveys` with `responses`, `metadata` and `insightAnalyses` containing `decks`
+- `communicationsConsents`, `campaignMetadata`, `instagramCampaigns` and `instagramGenerationJobs`
+- `journeySummaries` for the gated InControl preview
 - `emailCampaigns`; parent documents store campaign kind, name, subject, Markdown, optional
   source campaign ID, status, eligible/sent/failed/remaining totals, batch count, and timestamps.
   A `deliveries` subcollection uses only non-reversible email fingerprints as document IDs.

@@ -4,6 +4,8 @@ An independent advocacy group for Jaguar I-PACE owners affected by traction batt
 H441/H448 and H57x recall or customer-notice work, battery degradation, and warranty
 uncertainty.
 
+See the [data map and Mermaid diagrams](doc/README.md) for collected fields, access, sharing and deletion.
+
 **Website:** [ipace-owners.org](https://ipace-owners.org) (live since 17 July 2026)
 
 ---
