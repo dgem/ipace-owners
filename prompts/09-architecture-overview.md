@@ -133,8 +133,8 @@ header.
 | `POST /api/auth-diagnostics` | `AuthDiagnostics` | No, same-origin | Record bounded, PII-free passwordless lifecycle events under the opaque browser-session support code. |
 | `POST /api/submit-join` | `SubmitJoin` | Optional | Save Join submission; send email link for guests. |
 | `POST /api/submit-vehicle-basics` | `SubmitVehicleBasics` | Member | Create or edit one owned vehicle basics record; creation may include an initial SoH reading. |
-| `GET POST DELETE /api/member/journeys` | `MemberJourneys` | Member/vehicle owner | Read, replace or remove the private per-car InControl summary described in prompt 16. |
-| `GET /api/admin/journeys` | `AdminJourneys` | Admin | Numeric totals by distance source, limit period and distance band. |
+| `GET POST DELETE /api/member/journeys` | `MemberJourneys` | Feature enabled and vehicle owner | Read, replace or remove the private per-car InControl summary described in prompt 16. |
+| `GET /api/admin/journeys` | `AdminJourneys` | Feature enabled and admin | Numeric totals by distance source, limit period and distance band. |
 | `POST /api/submit-soh` | `SubmitSOH` | Member | Create or edit an owned SoH reading after verifying vehicle ownership. |
 | `POST /api/upsert-service-event` | `UpsertServiceEvent` | Member | Add or edit an owned vehicle's service/fault timeline record. |
 | `POST /api/update-member-preferences` | `UpdateMemberPreferences` | Member | Update country, the non-unique display name, volunteering choices, contact consent and anonymised-analysis consent for all Join records of the signed-in email. |
@@ -465,6 +465,11 @@ redaction and analysis contract. No extra infrastructure or stored export object
   links, inbox addresses, screenshots, traces or video.
 
 ## InControl summary boundary
+
+The separate `incontrol-journeys` rule in `MEMBER_FEATURE_ACCESS` defaults at deployment
+to `admin,early-adopter,member-experiences-preview`. The existing tester approval
+grants the last role. Volunteering alone grants no access. Refresh the sign-in token
+after approval or revocation. Public Stories access has no effect on the calculator.
 
 Load `journey-analysis.js` and `journey-widget.js` on the vehicle and admin dashboards.
 Keep optional `journeySummaries` keyed by vehicle ID outside public and member snapshots.

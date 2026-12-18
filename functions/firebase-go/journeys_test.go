@@ -71,11 +71,13 @@ func TestJourneyAccessAndReplacement(t *testing.T) {
 	origUser, origStore := journeyUser, journeyStore
 	t.Cleanup(func() { journeyUser = origUser; journeyStore = origStore })
 	signed := false
+	member := &firebaseUser{UID: "member"}
+	t.Setenv("MEMBER_FEATURE_ACCESS", `{"owners-stories":"public","incontrol-journeys":"admin,early-adopter,member-experiences-preview"}`)
 	journeyUser = func(context.Context, *http.Request) (*firebaseUser, error) {
 		if !signed {
 			return nil, errors.New("anonymous")
 		}
-		return &firebaseUser{UID: "member"}, nil
+		return member, nil
 	}
 	var saved *journeySummary
 	calls := 0
@@ -108,6 +110,16 @@ func TestJourneyAccessAndReplacement(t *testing.T) {
 	}
 	call("GET", admin, "", 401)
 	signed = true
+	for _, method := range []string{"GET", "POST", "DELETE"} {
+		call(method, path+query, "", 404)
+	}
+	if calls != 0 {
+		t.Fatal("ordinary member reached storage")
+	}
+	member.Claims = map[string]any{"roles": []any{memberExperiencesPreviewRole}}
+	call("GET", path+query, "", 200)
+	calls = 0
+	member.Claims = map[string]any{"roles": []any{"early-adopter"}}
 	call("GET", admin, "", 403)
 	call("PATCH", path, "", 405)
 	b, _ := json.Marshal(sampleJourneySummary())
@@ -134,11 +146,18 @@ func TestJourneyAccessAndReplacement(t *testing.T) {
 }
 
 func TestAdminJourneyTotalsOnly(t *testing.T) {
+	t.Setenv("MEMBER_FEATURE_ACCESS", `{"incontrol-journeys":"off"}`)
 	auth, read := journeyUser, readJourneySummaries
 	t.Cleanup(func() { journeyUser = auth; readJourneySummaries = read })
 	journeyUser = func(context.Context, *http.Request) (*firebaseUser, error) {
 		return &firebaseUser{UID: "private-id", Claims: map[string]any{"admin": true}}, nil
 	}
+	blocked := httptest.NewRecorder()
+	Api(blocked, httptest.NewRequest("GET", "/api/admin/journeys", nil))
+	if blocked.Code != 404 {
+		t.Fatal("disabled journey report available")
+	}
+	t.Setenv("MEMBER_FEATURE_ACCESS", `{"incontrol-journeys":"admin,early-adopter,member-experiences-preview"}`)
 	readJourneySummaries = func(context.Context) ([]journeySummary, error) { return []journeySummary{sampleJourneySummary()}, nil }
 	w := httptest.NewRecorder()
 	Api(w, httptest.NewRequest("GET", "/api/admin/journeys", nil))

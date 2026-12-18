@@ -167,6 +167,8 @@ Update or add tests for:
 ## Journey summaries
 
 Store only the validated summary from prompt 16 in `journeySummaries/{vehicleId}`.
+Check the InControl feature rule before storage access, including admin aggregation.
+
 Replace instead of appending. Delete alongside its vehicle and omit from generated
 snapshots. Read through the authenticated API only. Never store raw InControl data.
 

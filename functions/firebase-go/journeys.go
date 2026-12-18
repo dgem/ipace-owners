@@ -107,6 +107,9 @@ func MemberJourneys(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 401, map[string]string{"error": "Sign in required"})
 		return
 	}
+	if !requireMemberFeature(w, user, journeyFeature) {
+		return
+	}
 	var input journeyRequest
 	if r.Method == "POST" {
 		r.Body = http.MaxBytesReader(w, r.Body, 8192)
@@ -265,6 +268,9 @@ func AdminJourneys(w http.ResponseWriter, r *http.Request) {
 	}
 	if !isAdmin(user) {
 		writeJSON(w, 403, map[string]string{"error": "Admin required"})
+		return
+	}
+	if !requireMemberFeature(w, user, journeyFeature) {
 		return
 	}
 	summaries, err := readJourneySummaries(r.Context())

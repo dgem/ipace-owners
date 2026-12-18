@@ -837,6 +837,10 @@ async function checkMemberAccountManagement(viewport, screenshotName) {
 async function checkJourneyImpact(viewport) {
   const page = await browser.newPage({ viewport });
   await mockMemberPresentation(page);
+  let approved = false;
+  await page.route('**/api/member/features', (route) => route.fulfill({
+    json: {features: {'owners-stories': true, 'incontrol-journeys': approved}}
+  }));
   let summary = null;
   let writes = 0;
   await page.route('**/api/member/journeys**', async (route) => {
@@ -863,6 +867,7 @@ async function checkJourneyImpact(viewport) {
       else element.style.display = 'none';
     });
     const container = document.querySelector('[data-auth-container]');
+    document.addEventListener('member:data', e => { window.visualMember = e.detail; }, {once:true});
     document.dispatchEvent(new CustomEvent('member:data', {
       detail: {
         container,
@@ -879,6 +884,12 @@ async function checkJourneyImpact(viewport) {
   });
   await page.waitForFunction(() => document.querySelector('[data-vehicle-workspace]').dataset.serviceProvidersReady === 'true');
   const widget = page.locator('[data-journey-root]');
+  await expect(widget).toHaveCount(1);
+  await expect(widget).toHaveAttribute('hidden', '');
+  await expect(widget.locator('summary').first()).toBeHidden();
+  approved = true;
+  await page.evaluate(() => document.dispatchEvent(new CustomEvent('member:data', {detail:window.visualMember})));
+  await expect(widget.locator('summary').first()).toBeVisible();
   const load = page.waitForResponse('**/api/member/journeys**');
   await widget.locator('summary').first().click();
   await load;

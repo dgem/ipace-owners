@@ -310,6 +310,12 @@ Service-history records include an optional JLR Client Care case reference whene
 
 ## InControl and the H572 range comparison
 
+The separate `incontrol-journeys` rule in `MEMBER_FEATURE_ACCESS` defaults at deployment
+to `admin,early-adopter,member-experiences-preview`. The existing tester approval
+grants the last role. Volunteering alone grants no access. Refresh the sign-in token
+after approval or revocation. Public Stories access has no effect on the calculator.
+Keep the dashboard widget and admin report hidden until the feature response permits access.
+
 - Offer a collapsible comparison for the selected car on My Data. Read up to 30 CSV or JSON
   files (20 MB combined and 100,000 journeys) in browser memory. Handle quoted separators,
   escaped quotes, embedded newlines, UTF-8 BOM, semicolon decimal-comma exports and

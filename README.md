@@ -1180,6 +1180,11 @@ Members can soft-delete an experience after typing DELETE. Deleted experiences a
 
 ## InControl journey impact
 
+The separate `incontrol-journeys` rule in `MEMBER_FEATURE_ACCESS` defaults at deployment
+to `admin,early-adopter,member-experiences-preview`. The existing tester approval
+grants the last role. Volunteering alone grants no access. Refresh the sign-in token
+after approval or revocation. Public Stories access has no effect on the calculator.
+
 Under My Data, choose a vehicle and expand the 90% comparison. `journey-analysis.js`
 combines app CSV batches (up to 300 records each), previously downloaded InControl
 JSON arrays and the seven-column InControl format (ID, start date/time, end date/time, two addresses)
