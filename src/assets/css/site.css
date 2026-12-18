@@ -3232,6 +3232,18 @@ canvas.admin-timeline {
   overflow-wrap: anywhere;
 }
 
+.journey-widget [data-scenarios] {
+  margin-block: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-md);
+}
+
+.journey-widget input[type="range"] { width: 100%; accent-color: var(--color-accent); }
+@media (min-width: 56rem) {
+  .journey-widget [data-energy-report] .journey-numbers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
 .journey-widget [data-journey-report] h3 { margin-top: var(--space-5); }
 .journey-widget [data-journey-totals] { align-self: flex-start; }
 .journey-widget [data-result] { scroll-margin-top: 9rem; }

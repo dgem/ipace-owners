@@ -169,3 +169,6 @@ Update or add tests for:
 Store only the validated summary from prompt 16 in `journeySummaries/{vehicleId}`.
 Replace instead of appending. Delete alongside its vehicle and omit from generated
 snapshots. Read through the authenticated API only. Never store raw InControl data.
+
+Include only band-level recovered Wh and reading counts and broad trip speed counts
+as extra driving context. The alternative charge-limit and cost calculator stays local.

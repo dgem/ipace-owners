@@ -739,3 +739,7 @@ Keep optional `journeySummaries` keyed by vehicle ID outside public and member s
 Follow prompt 16 for numeric fields, assumptions, tests and fixed buckets. Explicit save
 replaces a contribution. Vehicle deletion removes it in the same batch. No new bucket,
 index, secret, external service, file upload or public aggregate endpoint is required.
+
+Support overlapping app CSV batches and saved portal JSON. Follow prompt 16 for
+trip speed distributions, regeneration and browser-only energy scenarios. No native
+form submission or location lookup is allowed.

@@ -12,6 +12,8 @@ import (
 )
 
 type journeyBand struct {
+	RegenWh     int64 `json:"regenWh" firestore:"regenWh"`
+	RegenCount  int64 `json:"regenCount" firestore:"regenCount"`
 	ModelWh     int64 `json:"modelWh" firestore:"modelWh"`
 	Count       int64 `json:"count" firestore:"count"`
 	Metres      int64 `json:"metres" firestore:"metres"`
@@ -21,6 +23,9 @@ type journeyBand struct {
 }
 
 type journeyGroup struct {
+	Slow       int64         `json:"slow" firestore:"slow"`
+	Middle     int64         `json:"middle" firestore:"middle"`
+	Fast       int64         `json:"fast" firestore:"fast"`
 	Period     string        `json:"period" firestore:"period"`
 	Days       int64         `json:"days" firestore:"days"`
 	ExtraDays  int64         `json:"extraDays" firestore:"extraDays"`
@@ -58,11 +63,17 @@ func (s journeySummary) valid() bool {
 		seen[g.Period] = true
 		var trips int64
 		for i, b := range g.Bands {
+			if b.RegenCount < 0 || b.RegenCount > b.Count || b.RegenWh < 0 || b.RegenWh > 500000*b.RegenCount {
+				return false
+			}
 			if b.ModelWh < 0 || b.ModelWh > b.Metres+b.Count || ((s.ConsumptionTenths == 0 || b.EnergyCount == b.Count) && b.ModelWh != 0) || b.Count < 0 || b.Count > 100000 || b.Metres < edges[i]*b.Count || b.Metres > (edges[i+1]-1)*b.Count ||
 				b.Seconds < b.Count || b.Seconds > 86400*b.Count || b.EnergyCount < 0 || b.EnergyCount > b.Count || b.EnergyWh < 0 || b.EnergyWh > 500000*b.EnergyCount {
 				return false
 			}
 			trips += b.Count
+		}
+		if g.Slow < 0 || g.Middle < 0 || g.Fast < 0 || g.Slow > trips || g.Middle > trips-g.Slow || g.Fast > trips-g.Slow-g.Middle {
+			return false
 		}
 		total += trips
 		if total > 100000 || g.Days < 1 || g.Days > trips || g.ExtraDays < 0 || g.ExtraDays > g.Days || g.LongDays < 0 || g.LongDays > g.Days-g.ExtraDays ||
@@ -204,6 +215,9 @@ func aggregateJourneys(summaries []journeySummary) map[string]*journeyTotals {
 				t.Groups = append(t.Groups, journeyGroup{Period: g.Period, Bands: make([]journeyBand, 5)})
 				target = &t.Groups[len(t.Groups)-1]
 			}
+			target.Slow += g.Slow
+			target.Middle += g.Middle
+			target.Fast += g.Fast
 			target.Days += g.Days
 			target.ExtraDays += g.ExtraDays
 			target.LongDays += g.LongDays
@@ -217,6 +231,8 @@ func aggregateJourneys(summaries []journeySummary) map[string]*journeyTotals {
 				a.EnergyCount += b.EnergyCount
 				a.EnergyWh += b.EnergyWh
 				a.ModelWh += b.ModelWh
+				a.RegenWh += b.RegenWh
+				a.RegenCount += b.RegenCount
 			}
 		}
 	}

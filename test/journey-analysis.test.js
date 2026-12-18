@@ -84,3 +84,52 @@ test('estimate blank distances alongside measured legs, but skip invalid values'
   assert.equal(summary.groups[0].extraTrips,0);
   assert.equal(summary.groups[0].bands[3].energyWh,62000);
 });
+
+test('app CSV and saved portal JSON overlap without leaking locations or double counting regeneration', () => {
+  const app = '\uFEFFStart date,Start time,End date,End time,Start location,Start coordinates,End location,End coordinates,Duration (HH:MM),Distance(miles),Average speed(mph),Energy Regenerated(kWh),Efficiency(kWh/100miles)\n01/04/2025,22:00,02/04/2025,00:00,Secret,"51.23,-1.45",Private,"51.77,-1.88",02:00,100,50,3.5,38';
+  const portal = JSON.stringify([{journeyId:9876543210123,startAddress:'Private',endAddress:'Secret',
+    startDateInUserFormat:'01/04/2025',endDateInUserFormat:'02/04/2025',startTimeInUserFormat:'22:00',endTimeInUserFormat:'00:00',
+    tripDistance:'100',distanceUnit:'miles',tripDurationFormatted:'02:00',tripAverageSpeed:'50',speedUnit:'mph',
+    energyRegenerated:'3.5',energyRegeneratedUnit:'kWh',averageEnergyConsumption:'38',averageEnergyConsumptionUnit:'kWh/100miles',
+    tripEfficiency:'0.0',efficiencyUnit:'mpg'}]);
+  for (const files of [[app],[portal],[legacy,app,portal],[portal,legacy,app]]) {
+    const data = parse(files);
+    assert.equal(data.duplicates,files.length-1);
+    assert.equal(data.trips.length,1);
+    assert.equal(data.needsSpeed,false);
+    const summary = analyse(data,{...options,consumption:0});
+    assert.doesNotMatch(JSON.stringify([data,summary]), /Secret|Private|51\.23|9876543210123|2025|22:00/);
+    const g = summary.groups[0];
+    assert.equal(g.fast,1);
+    assert.equal(g.bands[3].energyWh,38000);
+    assert.equal(g.bands[3].regenWh,3500);
+    assert.equal(g.bands[3].modelWh,0);
+  }
+});
+
+test('metric consumption is per 100 km, zero rate is unavailable and malformed JSON stays private', () => {
+  const data = parse(['Start;End;Distance (km);Average speed (km/h);Efficiency (kWh/100km)\n2025-01-01 10:00;2025-01-01 11:00;50;50;20,2\n2025-01-02 10:00;2025-01-02 11:00;26;26;0']);
+  assert.equal(data.trips[0].energy,10.1);
+  assert.ok(Number.isNaN(data.trips[1].energy));
+  const g = analyse(data,{...options,unit:'km'}).groups[0];
+  assert.equal(g.middle,1);
+  assert.equal(g.slow,1);
+  assert.throws(()=>parse(['[{"startAddress":"Private"']),/Could not read the JSON/);
+  assert.throws(()=>parse(['{}']),/JSON list/);
+});
+
+test('battery scenarios use complete days and compare shortfalls to the original limit once', () => {
+  const values = context.window.ipaceJourneys.energyScenarios({trips:[
+    {day:1,energy:40},{day:1,energy:28},{day:2,energy:80},{day:3,energy:NaN},{day:3,energy:95}
+  ]},100,80,10);
+  const [base,capped,lower,restricted] = values;
+  assert.equal(base.budget,72);
+  assert.equal(base.days,2);
+  assert.equal(base.omitted,1);
+  assert.equal(base.over,1);
+  assert.equal(capped.budget,64);
+  assert.equal(capped.extra,1);
+  assert.equal(capped.added,12);
+  assert.equal(lower.budget,56);
+  assert.equal(restricted.budget,49.6);
+});

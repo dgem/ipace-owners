@@ -882,15 +882,21 @@ async function checkJourneyImpact(viewport) {
   const load = page.waitForResponse('**/api/member/journeys**');
   await widget.locator('summary').first().click();
   await load;
-  await widget.locator('input[type=file]').setInputFiles({name:'Private.csv', mimeType:'text/csv', buffer:Buffer.from([
+  await widget.locator('input[type=file]').setInputFiles([{name:'Private.csv', mimeType:'text/csv', buffer:Buffer.from([
     '9876543210123,01/02/2025,02:00,01/02/2025,04:00,"Private, address",End',
     '9876543210124,01/02/2025,09:00,01/02/2025,10:50,End,Private',
     '9876543210125,01/02/2026,12:00,01/02/2026,12:10,Private,End'
-  ].join('\n'))});
-  await widget.locator('[name=range]').fill('200');
-  await widget.locator('[name=speed]').fill('50');
-  await widget.locator('[name=period]').selectOption('split');
-  await widget.locator('[name=change]').fill('2026-01-01');
+  ].join('\n'))}, {name:'archive.json', mimeType:'application/json', buffer:Buffer.from(JSON.stringify([{
+    startDateInUserFormat:'01/02/2026',endDateInUserFormat:'01/02/2026',startTimeInUserFormat:'12:00',endTimeInUserFormat:'12:10',
+    tripDistance:'8',distanceUnit:'miles',tripAverageSpeed:'48',speedUnit:'mph',averageEnergyConsumption:'42',
+    averageEnergyConsumptionUnit:'kWh/100miles',energyRegenerated:'0.4',energyRegeneratedUnit:'kWh',startAddress:'Private'
+  }]))}]);
+  assert.equal(await widget.locator('form, [name]').count(),0);
+  await expect(widget.locator('[data-read]')).toContainText('1 duplicate');
+  await widget.locator('[data-setting=range]').fill('200');
+  await widget.locator('[data-setting=speed]').fill('50');
+  await widget.locator('[data-setting=period]').selectOption('split');
+  await widget.locator('[data-setting=change]').fill('2026-01-01');
   await widget.getByText('See my results').click();
   await expect(widget.locator('[data-result]')).toContainText('1 of 1');
   await expect(widget.locator('[data-result]')).toContainText('Already limited');
@@ -899,7 +905,17 @@ async function checkJourneyImpact(viewport) {
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.addStyleTag({content: '.site-header {position:static !important}'});
   await widget.screenshot({path:path.join(outputDir, `journey-impact-${viewport.width}.png`)});
+  await widget.locator('[data-scenarios] summary').click();
+  await widget.locator('#j-capacity').fill('84');
+  await widget.locator('#j-home').fill('0.10');
+  await widget.locator('#j-away').fill('0.80');
+  await expect(widget.locator('[data-energy-report]')).toContainText('72%');
+  await expect(widget.locator('[data-energy-report]')).toContainText('Cost difference');
+  assert.equal(writes,0);
+  assert.equal(new URL(page.url()).search,'');
+  await widget.locator('[data-scenarios]').screenshot({path:path.join(outputDir, `journey-energy-${viewport.width}.png`)});
   await widget.locator('[data-save]').click();
+  assert.equal(JSON.stringify(summary).includes('capacity'),false);
   await expect(widget.locator('[data-status]')).toContainText('Summary saved');
   assert.equal(writes, 1);
   const groups = summary.groups;

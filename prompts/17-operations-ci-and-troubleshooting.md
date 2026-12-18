@@ -617,3 +617,11 @@ reference; its table parts are not used as an input when creating exports.
 - The optional staging story upload journey uses `PLAYWRIGHT_STORY_E2E_ENABLED` alongside `PLAYWRIGHT_AUTH_E2E_ENABLED` and the same dedicated registered test member. It runs as a distinct job after the magic-link check, requires the member's name, display name and feature access, and creates a synthetic test vehicle if the dedicated member has none. It reuses a private draft, verifies a real MP4 upload and signed retrieval, and never retains browser traces. Detached test objects remain in the versioned story bucket and need periodic cleanup.
 
 - Staging mail uses `contact@stage.ipace-owners.org` for both sender and reply-to; the domain is verified for sending only, so replies are not expected to be delivered. Production continues using its own contact address.
+
+## InControl privacy regression
+
+Keep the file picker, local changeover date and scenario settings outside a native
+GET form. Check the preview URL stays unchanged and that the save payload has no
+locations, timestamps or file names. Never weaken ZAP rules to hide a query-string
+warning. The historical portal journey page may only show account settings. Support
+saved archives and app CSV batches without depending on a live portal export.

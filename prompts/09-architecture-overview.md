@@ -471,3 +471,6 @@ Keep optional `journeySummaries` keyed by vehicle ID outside public and member s
 Follow prompt 16 for numeric fields, assumptions, tests and fixed buckets. Explicit save
 replaces a contribution. Vehicle deletion removes it in the same batch. No new bucket,
 index, secret, external service, file upload or public aggregate endpoint is required.
+
+App CSVs and portal JSON are local inputs only. Persist non-geographic speed bands
+and recovered energy totals. Exclude calculator scenarios, prices and reserve from the API.

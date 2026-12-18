@@ -23,6 +23,9 @@ func TestJourneySummarySchema(t *testing.T) {
 	for _, change := range []func(*journeySummary){
 		func(s *journeySummary) { s.Unit = "London" },
 		func(s *journeySummary) { s.Speed = -1 },
+		func(s *journeySummary) { s.Groups[0].Fast = 3 },
+		func(s *journeySummary) { s.Groups[0].Bands[0].RegenCount = 1 },
+		func(s *journeySummary) { s.Groups[0].Bands[1].RegenWh = 1 },
 		func(s *journeySummary) { s.Groups[0].Period = "timestamp" },
 		func(s *journeySummary) { s.Groups = append(s.Groups, s.Groups[0]) },
 		func(s *journeySummary) { s.Groups[0].Days = 0 },
@@ -43,6 +46,9 @@ func TestJourneySummarySchema(t *testing.T) {
 
 func TestAggregateJourneysSeparatesModelledVehicles(t *testing.T) {
 	measured := sampleJourneySummary()
+	measured.Groups[0].Middle = 2
+	measured.Groups[0].Bands[1].RegenCount = 2
+	measured.Groups[0].Bands[1].RegenWh = 1500
 	estimated := sampleJourneySummary()
 	estimated.Speed = 40
 	after := estimated.Groups[0]
@@ -53,7 +59,7 @@ func TestAggregateJourneysSeparatesModelledVehicles(t *testing.T) {
 		t.Fatal("wrong source/period grouping")
 	}
 	b := totals["measured"].Groups[0].Bands[1]
-	if b.Count != 4 || b.Metres != 40000 || b.Seconds != 7200 || b.EnergyWh != 8000 {
+	if b.Count != 4 || b.Metres != 40000 || b.Seconds != 7200 || b.EnergyWh != 8000 || b.RegenWh != 3000 || b.RegenCount != 4 || totals["measured"].Groups[0].Middle != 4 {
 		t.Fatalf("wrong group totals: %+v", b)
 	}
 	if measured.Groups[0].Bands[1].Count != 2 {

@@ -47,7 +47,8 @@
   }
 
   function number(field) {
-    return /^\d+(?:[.,]\d+)?$/.test(field) ? Number(field.replace(',', '.')) : NaN;
+    var raw = typeof field === 'number' || typeof field === 'string' ? String(field).trim() : '';
+    return /^\d+(?:[.,]\d+)?$/.test(raw) ? Number(raw.replace(',', '.')) : NaN;
   }
 
   function columns(row) {
@@ -58,60 +59,113 @@
     var start = find(/^(?:journey |trip )?start(?: date(?: (?:and )?time)?)?$/);
     var end = find(/^(?:journey |trip )?(?:end|finish)(?: date(?: (?:and )?time)?)?$/);
     return {
-      start: start < 0 ? from : start,
-      end: end < 0 ? to : end,
-      from: from, to: to,
+      start: start < 0 ? from : start, end: end < 0 ? to : end, from: from, to: to,
       km: find(/^(?:(?:journey|trip) )?distance (km|kilometres|kilometers)$/),
       mi: find(/^(?:(?:journey|trip) )?distance (mi|miles)$/),
-      energy: find(/^(?:total )?energy(?: used| consumed| consumption)? kwh$/)
+      energy: find(/^(?:total )?energy(?: used| consumed| consumption)? kwh$/),
+      regen: find(/^energy regenerated kwh$/),
+      mph: find(/^average speed mph$/), kph: find(/^average speed (km h|kmh|kph)$/),
+      rateMi: find(/^(efficiency|average energy consumption) kwh 100 ?(mi|miles)$/),
+      rateKm: find(/^(efficiency|average energy consumption) kwh 100 ?km$/),
+      duration: find(/^duration hh mm$/)
     };
+  }
+
+  function portalRows(text, accept) {
+    var records;
+    try { records = JSON.parse(text); }
+    catch { throw new Error('Could not read the JSON. Choose the original InControl journey export.'); }
+    if (!Array.isArray(records)) throw new Error('Choose a JSON list of InControl journeys.');
+    records.forEach(function (item) {
+      if (!item || typeof item !== 'object') { accept({}); return; }
+      var unit = String(item.distanceUnit).toLowerCase();
+      var rateUnit = String(item.averageEnergyConsumptionUnit).toLowerCase().replace(/\s/g, '');
+      var speedUnit = String(item.speedUnit).toLowerCase();
+      accept({
+        start: instant(item.startDateInUserFormat, item.startTimeInUserFormat),
+        end: instant(item.endDateInUserFormat, item.endTimeInUserFormat),
+        duration: item.tripDurationFormatted,
+        distance: item.tripDistance,
+        factor: /^(mi|miles)$/.test(unit) ? mile : /^(km|kilometres|kilometers)$/.test(unit) ? 1 : NaN,
+        rate: number(item.averageEnergyConsumption),
+        rateFactor: /^kwh\/100(mi|miles)$/.test(rateUnit) ? mile : rateUnit === 'kwh/100km' ? 1 : NaN,
+        regen: String(item.energyRegeneratedUnit).toLowerCase() === 'kwh' ? number(item.energyRegenerated) : NaN,
+        speed: number(item.tripAverageSpeed) * (speedUnit === 'mph' ? mile : /^(km\/h|kmh|kph)$/.test(speedUnit) ? 1 : NaN)
+      });
+    });
+  }
+
+  function csvRows(text, accept) {
+    var cols, length;
+    readCSV(text, function (row) {
+      if (!cols) {
+        length = row.length;
+        if (length === 7 && /^\d+$/.test(row[0])) cols = { start: 1, from: 2, end: 3, to: 4 };
+        else {
+          cols = columns(row);
+          if (cols.start < 0 || cols.end < 0) throw new Error('Choose an InControl journey CSV with start and end dates and times.');
+          return;
+        }
+      }
+      if (length !== row.length) { accept({}); return; }
+      accept({
+        start: instant(row[cols.start], cols.from === cols.start ? '' : row[cols.from]),
+        end: instant(row[cols.end], cols.to === cols.end ? '' : row[cols.to]),
+        duration: row[cols.duration],
+        distance: row[cols.km >= 0 ? cols.km : cols.mi],
+        factor: cols.km >= 0 ? 1 : mile,
+        rate: number(row[cols.rateKm >= 0 ? cols.rateKm : cols.rateMi]),
+        rateFactor: cols.rateKm >= 0 ? 1 : mile,
+        energy: number(row[cols.energy]),
+        regen: number(row[cols.regen]),
+        speed: cols.kph >= 0 ? number(row[cols.kph]) : number(row[cols.mph]) * mile
+      });
+    });
   }
 
   function parse(texts) {
     var seen = new Map(), trips = [], skipped = 0, duplicates = 0, count = 0;
-    texts.forEach(function (text) {
-      var cols, length;
-      readCSV(text, function (row) {
-        if (++count > maxRows) throw new Error('Choose exports containing up to 100,000 rows in total.');
-        if (!cols) {
-          length = row.length;
-          if (length === 7 && /^\d+$/.test(row[0])) cols = { start: 1, from: 2, end: 3, to: 4 };
-          else {
-            cols = columns(row);
-            if (cols.start < 0 || cols.end < 0) throw new Error('Choose an InControl journey CSV with start and end dates and times.');
-            return;
-          }
-        }
-        var start = instant(row[cols.start], cols.from === cols.start ? '' : row[cols.from]);
-        var end = instant(row[cols.end], cols.to === cols.end ? '' : row[cols.to]);
-        var seconds = (end - start) / 1000;
-        var distance = row[cols.km >= 0 ? cols.km : cols.mi];
-        var km = number(distance) * (cols.km >= 0 ? 1 : mile);
-        var energy = number(row[cols.energy]);
-        if (length !== row.length || !(seconds > 0 && seconds <= 86400) ||
-            (distance && !(km > 0 && km <= 3000))) { skipped++; return; }
-        var key = start + '/' + end;
-        if (!(energy <= 500)) energy = NaN;
-        if (seen.has(key)) {
-          var existing = seen.get(key);
-          if (!isFinite(existing.km)) existing.km = km;
-          if (!isFinite(existing.energy)) existing.energy = energy;
-          duplicates++;
-          return;
-        }
-        var trip = {day: Math.floor(start / 86400000), seconds: seconds, km: km, energy: energy};
+    function accept(record) {
+      if (++count > maxRows) throw new Error('Choose exports containing up to 100,000 journeys in total.');
+      var seconds = (record.end - record.start) / 1000;
+      var elapsed = /^(\d{1,2}):([0-5]\d)$/.exec(record.duration);
+      if (elapsed && (+elapsed[1] || +elapsed[2])) seconds = +elapsed[1] * 3600 + +elapsed[2] * 60;
+      var km = number(record.distance) * record.factor;
+      if (!Number.isFinite(record.start) || !Number.isFinite(record.end) || record.end < record.start ||
+          !(seconds > 0 && seconds <= 86400) ||
+          (record.distance != null && record.distance !== '' && !(km > 0 && km <= 3000))) { skipped++; return; }
+      var key = record.start + '/' + record.end;
+      var trip = seen.get(key);
+      if (!trip) {
+        trip = {day: Math.floor(record.start / 86400000), seconds: seconds, km: NaN, energy: NaN, regen: NaN, speed: NaN, rate: NaN};
         seen.set(key, trip);
         trips.push(trip);
-      });
+      } else duplicates++;
+      if (!isFinite(trip.km)) trip.km = km;
+      if (!isFinite(trip.speed) && record.speed <= 350) trip.speed = record.speed;
+      if (!isFinite(trip.energy) && record.energy <= 500) trip.energy = record.energy;
+      if (!isFinite(trip.regen) && record.regen <= 500) trip.regen = record.regen;
+      if (!isFinite(trip.rate) && record.rate > 0) trip.rate = record.rate / record.rateFactor;
+    }
+    texts.forEach(function (text) {
+      var content = text.trimStart();
+      if (content.startsWith('[') || content.startsWith('{')) portalRows(content, accept);
+      else csvRows(content, accept);
     });
-    if (!trips.length) throw new Error('No usable journeys. Check for day/month/year or ISO dates and 24-hour times.');
+    if (!trips.length) throw new Error('No usable journeys. Choose an InControl export with day-first or ISO dates and 24-hour times.');
+    trips.forEach(function (trip) {
+      // kWh per 100 distance units is a rate. Regeneration is a separate
+      // reading and must not be deducted again.
+      var calculated = trip.km * trip.rate / 100;
+      if (!isFinite(trip.energy) && calculated <= 500) trip.energy = calculated;
+    });
     return { trips: trips, skipped: skipped, duplicates: duplicates, needsSpeed: trips.some(function (t) { return !isFinite(t.km); }) };
   }
 
   function group(period) {
-    return { period: period, days: 0, extraDays: 0, longDays: 0, extraTrips: 0, longTrips: 0,
+    return { period: period, slow: 0, middle: 0, fast: 0, days: 0, extraDays: 0, longDays: 0, extraTrips: 0, longTrips: 0,
       bands: [0,1,2,3,4].map(function () {
-        return { count: 0, metres: 0, seconds: 0, energyWh: 0, energyCount: 0, modelWh: 0 };
+        return { count: 0, metres: 0, seconds: 0, regenWh: 0, regenCount: 0, energyWh: 0, energyCount: 0, modelWh: 0 };
       }) };
   }
 
@@ -138,6 +192,12 @@
       var metres = Math.round(exactMetres);
       var index = limits.filter(function (n) { return metres >= Math.round(n * mile * 1000); }).length;
       var band = g.bands[index];
+      if (isFinite(trip.speed)) {
+        if (trip.speed < 20 * mile) g.slow++;
+        else if (trip.speed < 45 * mile) g.middle++;
+        else g.fast++;
+      }
+      if (isFinite(trip.regen)) { band.regenWh += Math.round(trip.regen * 1000); band.regenCount++; }
       band.count++;
       band.seconds += trip.seconds;
       band.metres += metres;
@@ -150,5 +210,31 @@
     return { version: 1, consumptionTenths: Math.round((options.consumption || 0) * 10), unit: options.unit, range: options.range, speed: data.needsSpeed ? options.speed : 0,
       groups: Array.from(groups.values()).sort(function (a,b) { return b.period.localeCompare(a.period); }) };
   }
-  window.ipaceJourneys = {parse: parse, analyse: analyse, limits: limits, mile: mile};
+  // Optional local exploration only. Omit the whole start-day if any energy
+  // reading is unavailable. Only actual readings and exported rates qualify.
+  function energyScenarios(data, capacity, health, reserve) {
+    var days = new Map();
+    data.trips.forEach(function (t) {
+      var previous = days.has(t.day) ? days.get(t.day) : 0;
+      days.set(t.day, previous + t.energy);
+    });
+    var complete = Array.from(days.values()).filter(Number.isFinite);
+    var usable = capacity * health / 100;
+    var baseline = Math.round(usable * (100 - reserve) * 10);
+    return [100,90,80,72].map(function (limit) {
+      var budget = Math.round(usable * (limit - reserve) * 10);
+      var over = 0, extra = 0, addedWh = 0;
+      complete.forEach(function (kwh) {
+        var demand = Math.round(kwh * 1000);
+        if (demand > budget) {
+          over++;
+          if (demand <= baseline) extra++;
+          addedWh += Math.min(demand, baseline) - budget;
+        }
+      });
+      return {limit:limit, days:complete.length, omitted:days.size - complete.length,
+        budget:budget / 1000, over:over, extra:extra, added:addedWh / 1000};
+    });
+  }
+  window.ipaceJourneys = {energyScenarios: energyScenarios, parse: parse, analyse: analyse, limits: limits, mile: mile};
 }());

@@ -32,8 +32,9 @@ Depending on what you choose to provide, we may collect:
   characters of a VIN.
 - Optional InControl summaries linked to your vehicle. If you choose **Save and contribute**,
   we keep counts and totals for driving days, trips, distance, time and energy by distance
-  band and charge-limit period, plus your range, units and any speed or energy assumptions.
-  Admins can compare group totals to estimate the impact of a reduced range. Your CSV, GPS
+  band and charge-limit period, including regenerated energy, speed bands, your range,
+  units and any speed or energy assumptions. Battery scenario settings and prices stay local.
+  Admins can compare group totals to estimate the impact of a reduced range. Your CSV or JSON files, GPS
   coordinates, addresses, individual journey dates and times, and changeover date stay on
   your device. You can replace or remove the saved summary under My Data. Deleting the
   vehicle removes its summary too.

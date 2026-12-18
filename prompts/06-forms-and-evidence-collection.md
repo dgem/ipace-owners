@@ -242,3 +242,6 @@ future summary of entered information.
 Use the local CSV preview and explicit per-vehicle save in prompt 16. Do not submit
 the file input, per-trip data or date of the first limit. Explain the optional
 contribution, estimates, group reporting and removal in the form and privacy notice.
+
+Allow multi-file app CSV and saved portal JSON import through unnamed controls outside
+a native form. The optional energy comparison, price inputs and reserve stay local.

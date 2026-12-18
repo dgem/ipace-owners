@@ -80,30 +80,30 @@ date: Last Modified
 <template id="journey-template">
   <details class="vehicle-data-section journey-widget">
     <summary><span>How would H572’s 90% limit affect my journeys?</span></summary>
-    <p class="journey-note">Compare a full charge with a 90% limit using your Jaguar InControl trips. Your CSV, routes, addresses and individual times stay on this device.</p>
+    <p class="journey-note">Compare a full charge with a 90% limit using your Jaguar InControl trips. Your files, routes, addresses and individual times stay on this device.</p>
     <div data-saved></div>
-    <form autocomplete="off" class="journey-form">
+    <div class="journey-form">
       <div class="form-group">
-        <label for="journey-files">Choose InControl CSV files for this car</label>
-        <input type="file" id="journey-files" accept=".csv,text/csv" multiple required aria-describedby="journey-file-note">
-        <span class="form-hint" id="journey-file-note">Select overlapping exports together. Journeys with identical start and end times count once. Up to 20 MB in total.</span>
+        <label for="journey-files">Choose app CSVs or saved portal JSON for this car</label>
+        <input type="file" id="journey-files" accept=".csv,.json,text/csv,application/json" multiple required aria-describedby="journey-file-note">
+        <span class="form-hint" id="journey-file-note">The app exports up to 300 journeys at once. Select all batches together. Matching start and end times count once. Up to 30 files and 20 MB.</span>
       </div>
       <p data-read role="status"></p>
       <div data-settings hidden>
         <div class="journey-fields">
           <div class="form-group"><label for="journey-units">Distance unit</label>
-            <select id="journey-units" name="unit"><option value="mi">Miles</option><option value="km">Kilometres</option></select>
+            <select id="journey-units" data-setting="unit"><option value="mi">Miles</option><option value="km">Kilometres</option></select>
           </div>
           <div class="form-group"><label for="journey-range">Usual range at 100% (<span data-units>mi</span>)</label>
-            <input type="number" name="range" id="journey-range" min="10" max="621" required placeholder="Before any limit" aria-describedby="journey-range-note">
+            <input type="number" data-setting="range" id="journey-range" min="10" max="621" required placeholder="Before any limit" aria-describedby="journey-range-note">
             <span class="form-hint" id="journey-range-note">Use a typical range before the update. If already limited, avoid using today’s reduced figure.</span>
           </div>
           <div class="form-group" data-speed hidden><label for="journey-speed">Average speed (<span data-speed-unit>mph</span>)</label>
-            <input type="number" id="journey-speed" name="speed" min="1" max="124" aria-describedby="journey-speed-note">
+            <input type="number" id="journey-speed" data-setting="speed" min="1" max="124" aria-describedby="journey-speed-note">
             <span class="form-hint" id="journey-speed-note">Use your long-term trip computer average. We’ll estimate missing distances from time × speed.</span>
           </div>
           <div class="form-group"><label for="journey-period">When did the 90% limit apply?</label>
-            <select id="journey-period" name="period">
+            <select id="journey-period" data-setting="period">
               <option value="unknown">I’m not sure</option>
               <option value="before">No limit yet</option>
               <option value="after">Already limited</option>
@@ -112,21 +112,39 @@ date: Last Modified
             <span class="form-hint">Include an earlier limit from H570 or H571.</span>
           </div>
           <div class="form-group" data-change hidden><label for="journey-change">First day with the limit</label>
-            <input type="date" id="journey-change" name="change">
+            <input type="date" id="journey-change" data-setting="change">
             <span class="form-hint">Only the before and after totals leave this device if you save.</span>
           </div>
         </div>
         <div class="form-group" data-consumption>
           <label for="journey-consumption">Average energy use in kWh per 100 <span data-energy-unit>mi</span> (optional)</label>
-          <input id="journey-consumption" type="number" name="consumption" min="1" max="160" step="0.1" aria-describedby="journey-energy-note">
+          <input id="journey-consumption" type="number" data-setting="consumption" min="1" max="160" step="0.1" aria-describedby="journey-energy-note">
           <span class="form-hint" id="journey-energy-note">Use your trip computer figure to estimate energy where readings are missing. Leave blank if unsure.</span>
         </div>
-        <button class="btn btn--primary" type="submit">See my results</button>
+        <button class="btn btn--primary" data-calculate type="button">See my results</button>
       </div>
-    </form>
+    </div>
     <div data-preview hidden>
       <div data-result tabindex="-1"></div>
-      <p class="journey-note">Save these totals against this car and include them in group statistics. This replaces your previous summary. We store totals for each distance band, day and trip counts, range, units and any speed or energy assumptions. You can remove them here.</p>
+      <details data-scenarios hidden>
+        <summary>Compare battery limits and charging costs</summary>
+        <p class="journey-note">Optional, on this device only. This uses each day’s energy instead of a fixed range. Set the usable capacity when new and adjust battery health for the period you want to model.</p>
+        <div class="journey-fields">
+          <div class="form-group"><label for="j-capacity">Usable kWh when new</label>
+            <input id="j-capacity" type="number" min="1" max="150" step="0.1" placeholder="Enter capacity"></div>
+          <div class="form-group"><label for="j-health">Battery health <output for="j-health">100%</output></label>
+            <input id="j-health" type="range" min="40" max="100" value="100"></div>
+          <div class="form-group"><label for="j-reserve">Arrival reserve <output for="j-reserve">10%</output></label>
+            <input id="j-reserve" type="range" min="0" max="30" value="10"></div>
+          <div class="form-group"><label for="j-home">Home price per kWh</label>
+            <input id="j-home" type="number" min="0" max="9999" step="any" placeholder="Optional"></div>
+          <div class="form-group"><label for="j-away">Public price per kWh</label>
+            <input id="j-away" type="number" min="0" max="9999" step="any" placeholder="Same currency as home"></div>
+        </div>
+        <div data-energy-report aria-live="polite"></div>
+        <p class="journey-note">These are alternative limits. We estimate energy from distance and reported consumption where kWh is absent. We do not subtract regeneration again. We assume a full start each day at the selected limit. Costs assume only the extra energy is bought away from home, ignoring charging losses, fees and detours.</p>
+      </details>
+      <p class="journey-note">Save these totals against this car and include them in group statistics. This replaces your previous summary. We store totals for each distance band, speed bands, regeneration, day and trip counts, range, units and any speed or energy assumptions. You can remove them here.</p>
       <div class="cluster"><button class="btn btn--primary" data-save type="button">Save and contribute</button>
       <button class="btn btn--secondary" data-clear type="button">Discard preview</button></div>
     </div>

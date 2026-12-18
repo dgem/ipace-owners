@@ -310,8 +310,8 @@ Service-history records include an optional JLR Client Care case reference whene
 
 ## InControl and the H572 range comparison
 
-- Offer a collapsible comparison for the selected car on My Data. Read up to 30 CSV
-  files (20 MB combined and 100,000 rows) in browser memory. Handle quoted separators,
+- Offer a collapsible comparison for the selected car on My Data. Read up to 30 CSV or JSON
+  files (20 MB combined and 100,000 journeys) in browser memory. Handle quoted separators,
   escaped quotes, embedded newlines, UTF-8 BOM, semicolon decimal-comma exports and
   tab separators. Never render imported text as HTML or include a real CSV in tests.
 - The seven-column export has no header. Ignore its ID and two addresses. Columns 2–5
@@ -347,3 +347,28 @@ Service-history records include an optional JLR Client Care case reference whene
   No identifiers or individual inputs in the admin report. Keep aggregates private.
   Test overlap, midnight, thresholds, metric units, privacy, malformed input,
   authorisation and both responsive member and admin views with synthetic data.
+
+### App batches, portal archives and optional energy comparison
+
+- The app CSV includes up to 300 rows. Accept multiple files in the same picker.
+  Also handle saved portal JSON arrays using start/end DateInUserFormat and
+  TimeInUserFormat, tripDurationFormatted, tripDistance and distanceUnit,
+  tripAverageSpeed and speedUnit, averageEnergyConsumption and its unit, and
+  energyRegenerated in kWh. Ignore location, city, IDs and petrol efficiency.
+  Merge available measurements on overlapping start/end pairs. Never integrate
+  credentials, private portal requests, external geocoders or example personal data.
+- Convert app Efficiency and portal consumption in kWh/100 miles or kWh/100 km
+  to estimated energy using matching distance units. Keep direct kWh when available.
+  Do not deduct regeneration again. A zero consumption rate counts as unavailable.
+  Include regenWh and regenCount per band plus period counts slow, middle, fast
+  for reported mean speeds below 20, 20 to below 45 and 45+ mph. These counts
+  exclude unknown speeds. Admin totals use the same bands.
+- Use unnamed controls outside a form to prevent native GET submissions or URL leaks.
+  Validate in the browser before calculating. No navigation, save or network lookup
+  on file choice or preview. Offer a separate browser-only comparison for 100, 90,
+  80 and 72% starting limits. Set user-entered usable kWh when new, health and
+  reserve. Omit whole days if any leg lacks exported energy or a usable rate.
+  Show the available energy, days exceeding it, extra days and increase in summed
+  daily energy shortfall compared with 100%. Optional tariff difference times
+  that increase gives the modelled incremental cost without fees or charging losses.
+  Never persist these scenario results or controls.
