@@ -21,7 +21,7 @@ test('built Updates listing includes Nunjucks and Markdown posts newest first', 
   assert.ok(article.content.includes('alpha version'));
   assert.ok(article.content.includes('up to 300 journeys'));
   assert.ok(article.content.includes('no GPS coordinates'));
-  assert.match(article.content, /github\.com\/kanzi\/ipace-owners\/blob\/[a-f0-9]{40}\/src\/assets\/js\/journey-analysis\.js/);
+  assert.ok(article.content.includes('href="https://github.com/kanzi/ipace-owners/blob/81b3a0dbfe666870147fefe4efe2fef7f5ea0eaf/src/assets/js/journey-analysis.js"'));
   for (const link of ['/member/account/', '/member/dashboard/', '/join/', '/member/stories/', '/']) {
     assert.ok(article.content.includes('href="' + link + '"') && pages.some((page) => page.url === link), link);
   }
