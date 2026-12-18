@@ -53,10 +53,14 @@
   function columns(row) {
     var headers = row.map(function (s) { return s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); });
     function find(pattern) { return headers.findIndex(function (s) { return pattern.test(s); }); }
+    var from = find(/^(?:journey |trip )?start time$/);
+    var to = find(/^(?:journey |trip )?(?:end|finish) time$/);
+    var start = find(/^(?:journey |trip )?start(?: date(?: (?:and )?time)?)?$/);
+    var end = find(/^(?:journey |trip )?(?:end|finish)(?: date(?: (?:and )?time)?)?$/);
     return {
-      start: find(/^(?:journey |trip )?start(?: date)?(?: (?:and )?time)?$/),
-      end: find(/^(?:journey |trip )?(?:end|finish)(?: date)?(?: (?:and )?time)?$/),
-      from: find(/^start time$/), to: find(/^(?:end|finish) time$/),
+      start: start < 0 ? from : start,
+      end: end < 0 ? to : end,
+      from: from, to: to,
       km: find(/^(?:(?:journey|trip) )?distance (km|kilometres|kilometers)$/),
       mi: find(/^(?:(?:journey|trip) )?distance (mi|miles)$/),
       energy: find(/^(?:total )?energy(?: used| consumed| consumption)? kwh$/)
@@ -81,10 +85,11 @@
         var start = instant(row[cols.start], cols.from === cols.start ? '' : row[cols.from]);
         var end = instant(row[cols.end], cols.to === cols.end ? '' : row[cols.to]);
         var seconds = (end - start) / 1000;
-        var km = cols.km >= 0 ? number(row[cols.km]) : number(row[cols.mi]) * mile;
+        var distance = row[cols.km >= 0 ? cols.km : cols.mi];
+        var km = number(distance) * (cols.km >= 0 ? 1 : mile);
         var energy = number(row[cols.energy]);
         if (length !== row.length || !(seconds > 0 && seconds <= 86400) ||
-            ((cols.km >= 0 || cols.mi >= 0) && !(km > 0 && km <= 3000))) { skipped++; return; }
+            (distance && !(km > 0 && km <= 3000))) { skipped++; return; }
         var key = start + '/' + end;
         if (!(energy <= 500)) energy = NaN;
         if (seen.has(key)) {

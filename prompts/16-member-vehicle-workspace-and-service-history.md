@@ -318,7 +318,9 @@ Service-history records include an optional JLR Client Care case reference whene
   are local start date, start time, end date and end time. Also recognise headered
   Start/End date/time pairs or combined timestamps, Distance (miles) or Distance (km)
   and optional Energy Used (kWh). Use day-first or ISO dates. Reject impossible dates,
-  nonpositive times and durations over 24 hours. Count skipped rows and deduplicate
+  nonpositive times and durations over 24 hours. Resolve columns independently of order.
+  Prefer date fields to standalone time headings. A blank distance needs estimation.
+  A nonempty invalid distance is a skipped row. Count skipped rows and deduplicate
   across files by exact start/end, preferring available readings.
 - Require original full range and, only if distances are missing, long-term average
   speed in mph or km/h. Estimate missing distances from elapsed hours times speed.

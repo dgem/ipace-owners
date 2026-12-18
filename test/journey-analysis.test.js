@@ -62,3 +62,25 @@ test('reject unusable files and impossible dates, prefer measured data for dupli
   assert.equal(data.trips[0].energy,15);
   assert.throws(()=>analyse(data,{...options,period:'split',change:''}),/date/);
 });
+
+test('time fields can precede dates or hold entire timestamps', () => {
+  for (const csv of [
+    'Start Time,End Time,Start Date,End Date\n06:00,07:20,01/04/2025,01/04/2025',
+    'Start Time,End Time\n2025-04-01 06:00,2025-04-01 07:20',
+    'Trip Start Time,Trip End Time,Trip Start Date,Trip End Date\n06:00,07:20,01/04/2025,01/04/2025'
+  ]) assert.equal(parse([csv]).trips[0].seconds, 4800);
+});
+
+test('estimate blank distances alongside measured legs, but skip invalid values', () => {
+  const csv = [header, measured('01/04/2025','06:00','07:30',90,30),
+    measured('01/04/2025','13:00','15:00',' ',32),
+    measured('01/04/2025','16:00','17:00','bad',10)].join('\n');
+  const data = parse([csv]);
+  assert.equal(data.skipped,1);
+  assert.equal(data.needsSpeed,true);
+  const summary = analyse(data,options);
+  assert.equal(summary.speed,50);
+  assert.equal(summary.groups[0].extraDays,1);
+  assert.equal(summary.groups[0].extraTrips,0);
+  assert.equal(summary.groups[0].bands[3].energyWh,62000);
+});
