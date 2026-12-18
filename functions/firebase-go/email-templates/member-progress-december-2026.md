@@ -10,11 +10,11 @@ Hi {{firstName}},
 
 If you’ve written to us and heard nothing back, we’re sorry. We read your emails and want to reply personally. We’ve fallen behind, and we’ve been too quiet about what we’re doing.
 
-**Will H572 affect me?** We’ve built an alpha version of a calculator that uses your InControl journeys to estimate when a 90% limit might mean an extra charging stop. You can volunteer to test it in [My Data](https://ipace-owners.org/member/account/).
+**Will H572 affect me?** We’ve built an **alpha H572 calculator**, and we need your help to check its estimates. It uses your Jaguar InControl journeys to compare a full charge with a 90% limit. You can volunteer to test it in [My Data](https://ipace-owners.org/member/account/).
 
-**We don’t want to know where you go or when.** Please don’t send us your journey files or GPS data. We’re still working out the privacy details. Sharing will be entirely up to you.
+**We don’t want to know where you go or when.** Please don’t send us your journey files or GPS data. We’re still working out the details, and sharing will be entirely up to you, as it always has been.
 
-On 15 December, we registered [I-PACE Owners Advocacy Group Limited](https://find-and-update.company-information.service.gov.uk/company/17637439). Tim is leading the UK work. Ole in Norway and Kevin in France are exploring local options with members.
+In a significant step, on 15 December 2026, we registered [I-PACE Owners Advocacy Group Limited](https://find-and-update.company-information.service.gov.uk/company/17637439). Tim is leading the UK work. Ole in Norway and Kevin in France are exploring local options with members.
 
 [Read the five-month update](https://ipace-owners.org/updates/member-progress-december-2026/){.button}
 

@@ -200,9 +200,9 @@ Preserve the `#how-to-help` target for email links. Publish `/updates/member-pro
 List the December update first after the blank option in the admin Prepared campaign selector.
 Check desktop and mobile selection and preview with the same template ID and no send. Replace the sandboxed preview frame for each new preview so switching campaigns cannot leave it blank.
 Reuse November’s motorway hero and link the article from the email. Acknowledge the reply backlog,
-the time needed for personal replies and the group’s use of AI. Link the 9 December forum
-report of JLR’s H572 position for affected MY19–21 cars, distinguishing the effective 90% limit
-from individual 72% fault reports. Ask about later models and out-of-warranty costs. Cover UK
+the time needed for personal replies and the group’s use of AI. Link the UK recall and describe
+JLR’s H572 position for affected MY19–21 cars, distinguishing the effective 90% limit
+from individual 72% fault reports. Ask about later models, full battery swaps and out-of-warranty costs. Cover UK
 articles of association and separate authority, regional teams and story review. Link public Owners’ stories and invite all signed-in members to submit with separate publication permission. Link both pieces to the Companies House record for I-PACE Owners Advocacy Group Limited
 (17637439), incorporated on 15 December 2026. Explain the guarantee structure in the article.
 Describe “Will H572 affect me?” as an alpha for approved early adopters, with estimates still under test.

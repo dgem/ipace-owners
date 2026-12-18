@@ -20,7 +20,7 @@ test('built Updates listing includes Nunjucks and Markdown posts newest first', 
   assert.equal(pages.filter((page) => page.url === article.url).length, 1);
   assert.ok(article.content.includes('href="https://find-and-update.company-information.service.gov.uk/company/17637439"'));
   assert.ok(article.content.includes('Will H572 affect me?'));
-  assert.ok(article.content.includes('alpha version'));
+  assert.ok(article.content.includes('alpha H572 calculator'));
   assert.ok(article.content.includes('where you go or when'));
   assert.ok(article.content.includes('href="https://github.com/kanzi/ipace-owners/"'));
   assert.ok(article.content.includes('id="how-to-help"'));
