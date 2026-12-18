@@ -194,24 +194,24 @@ the same hero, links the update and October results, and offers My Data, feature
 vehicle registration and service/fault or Executive Office experience actions,
 and must remain source controlled.
 
-Publish `/updates/member-progress-december-2026/` on 17 December 2026 alongside a short
+Write `src/updates/member-progress-december-2026.md` in Markdown with the shared update layout.
+Preserve the `#how-to-help` target for email links. Publish `/updates/member-progress-december-2026/` on 17 December 2026 alongside a short
 `member-progress-december-2026` Mass Mailing for the full eligible audience, respecting opt-outs.
 List the December update first after the blank option in the admin Prepared campaign selector.
 Check desktop and mobile selection and preview with the same template ID and no send. Replace the sandboxed preview frame for each new preview so switching campaigns cannot leave it blank.
 Reuse November’s motorway hero and link the article from the email. Acknowledge the reply backlog,
-volunteer independence, human replies and AI-assisted development. Link the 9 December forum
+the time needed for personal replies and the group’s use of AI. Link the 9 December forum
 report of JLR’s H572 position for affected MY19–21 cars, distinguishing the effective 90% limit
 from individual 72% fault reports. Ask about later models and out-of-warranty costs. Cover UK
 articles of association and separate authority, regional teams and story review. Link public Owners’ stories and invite all signed-in members to submit with separate publication permission. Link both pieces to the Companies House record for I-PACE Owners Advocacy Group Limited
 (17637439), incorporated on 15 December 2026. Explain the guarantee structure in the article.
 Describe “Will H572 affect me?” as an alpha for approved early adopters, with estimates still under test.
-Mention the app limit of 300 journeys per export and selecting batches together in both pieces. Explain matching times, file limits and per-car replacement in the article.
-Link the public calculation source in both pieces and invite contributions using fictional examples.
-Explain that only the browser needs dates and times to group same-day trips. The optional
-per-car summary excludes location data, journey identifiers and timestamps. Distinguish
-aggregate driving time, speed bands, energy used and recovered, range and estimation inputs.
-Explain local processing, optional summary sharing, daily return trips and no second reduction
-for a car already limited by H570 or H571. Avoid implying general availability. Never solicit GPS logs.
+Keep the privacy message independent of the alpha implementation. We do not want to
+know where members travel or when. Ask them to keep GPS data and journey files private.
+Sharing is voluntary and the privacy details remain open. Avoid promising a final data
+schema or describing the prototype’s storage choices as policy. Invite readers to review
+and improve the code via the public GitHub repository in the article.
+Explain that H570 or H571 does not incur a second reduction. Avoid implying general availability.
 Link the dated public figures (2,857 joins, 1,412 contributors, 1,438 cars, 1,126 MY19–21)
 and distinguish the goals of 7,000 members and 5,000 cars from InsideEVs’ mid-2024 sales count of 66,750.
 Both pieces ask owners to check country, legal name and volunteering in My Data, register

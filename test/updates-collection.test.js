@@ -16,12 +16,14 @@ test('built Updates listing includes Nunjucks and Markdown posts newest first', 
   assert.ok(listing.content.includes(december) && listing.content.indexOf(december) < listing.content.indexOf(progress));
   const article = pages.find((page) => page.url === '/updates/member-progress-december-2026/');
   assert.ok(article);
+  assert.ok(article.inputPath.endsWith('/member-progress-december-2026.md'));
+  assert.equal(pages.filter((page) => page.url === article.url).length, 1);
   assert.ok(article.content.includes('href="https://find-and-update.company-information.service.gov.uk/company/17637439"'));
   assert.ok(article.content.includes('Will H572 affect me?'));
   assert.ok(article.content.includes('alpha version'));
-  assert.ok(article.content.includes('up to 300 journeys'));
-  assert.ok(article.content.includes('no GPS coordinates'));
-  assert.ok(article.content.includes('href="https://github.com/kanzi/ipace-owners/blob/81b3a0dbfe666870147fefe4efe2fef7f5ea0eaf/src/assets/js/journey-analysis.js"'));
+  assert.ok(article.content.includes('where you go or when'));
+  assert.ok(article.content.includes('href="https://github.com/kanzi/ipace-owners/"'));
+  assert.ok(article.content.includes('id="how-to-help"'));
   for (const link of ['/member/account/', '/member/dashboard/', '/join/', '/member/stories/', '/']) {
     assert.ok(article.content.includes('href="' + link + '"') && pages.some((page) => page.url === link), link);
   }
