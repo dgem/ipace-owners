@@ -1121,6 +1121,19 @@ a.site-context-nav__section:focus-visible {
   line-height: 1.5;
 }
 
+.launch-why-grid {
+  margin-top: var(--space-6);
+}
+
+.h572-sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  max-width: none;
+  margin: var(--space-4) 0 0;
+  font-size: var(--text-sm);
+}
+
 .launch-route-grid .card {
   height: 100%;
 }

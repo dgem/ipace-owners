@@ -310,24 +310,9 @@ Create or maintain:
 The default homepage should be a concise, mobile-first recruitment landing page that:
 
 - Presents one organised owner voice and one primary Join call to action.
-- Use the launch headline direction "I-PACE owners working together for fair outcomes" rather
-  than duplicating separate scene-setting sections.
-- For launch, the public ask is registration only. Ask owners for name, email, contact consent,
-  and the non-legal-claim acknowledgement. Do not ask for vehicle details in launch mode, and
-  do not imply that structured evidence collection is already the current public task.
-- Include concise launch-visible "Why now?" context naming traction battery faults, recall or
-  customer notice work, warranty uncertainty, and inconsistent support. Keep this high-level;
-  do not restore recall-code/statistics-heavy content to launch mode.
-- The launch "Why now?" section should use the same structured visual design language as the
-  full homepage's issue list: responsive columns, `why-item` rows, and a clear callout. Its
-  copy remains launch-specific and registration-only.
-- Offers JLR a direct route to understand owner preferences and shape a broadly acceptable offer.
-- Prefers a constructive agreement before Jaguar's next vehicle launch without inventing a date.
-- Explains neutrally that data-protection restrictions prevent JLR sharing customer identities,
-  so an independent consent-based group is needed to bring owners together.
-- Clarifies that this is an advocacy group pursuing an outcome, not another discussion forum.
-- States that the group is not an open comment board and is not intended to fragment into
-  individual settlement demands.
+- Lead both homepage modes with “Why will 90% show as 100%?” and the permanent H572 limit on affected cars. Preserve the independent owner voice and join action.
+- Use the shared H572 partial with a responsive four-item grid, a used-car buyer callout and source links. Keep the questions about restoring capacity and supporting owners distinct from JLR’s statements.
+- Keep the advocacy group’s focus on constructive engagement, fair outcomes and warranty support.
 - Explains that this is a UK-led initiative; overseas owners can register interest, but any
   market-specific representation or future legal route must be scoped separately.
 - Keeps credible escalation available without confrontational language.
@@ -344,7 +329,7 @@ The default homepage should be a concise, mobile-first recruitment landing page 
 
 The retained full-mode homepage should include:
 
-- Headline around owners working together for fair outcomes.
+- Shared H572 headline and buyer guidance above the other owner concerns.
 - Context for traction battery faults, recall work, degradation, warranty uncertainty, and
   cars moving beyond the 8-year battery warranty.
 - Feature cards for Collective Voice, Constructive Approach, and Evidence Based.

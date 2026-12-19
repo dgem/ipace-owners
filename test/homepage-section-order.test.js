@@ -28,17 +28,12 @@ function assertText(source, pattern) {
 test('launch homepage leads with recruitment and constructive resolution', function () {
   const launch = launchHomepage();
 
-  assertText(launch, /I-PACE owners working together for fair outcomes/);
-  assertText(launch, /Register (?:and|to) help shape a fair and consistent resolution/);
-  assertText(launch, /Traction battery faults?/);
-  assertText(launch, /H441 \/ H448 \/ H570 \/ H571 \/ H572 campaigns?/);
-  assertText(launch, /Approaching the 8-year \/ 100,000-mile battery warranty/);
-  assertText(launch, /Inconsistent experiences?/);
-  assertText(launch, /Why now\?/);
-  assertText(launch, /Recalls and traction battery failures need an organised response/);
-  assertText(launch, /before Jaguar's next vehicle launch/);
-  assertText(launch, /not another forum/);
-  assertText(launch, /not building an open comment board/);
+  assertText(launch, /Why will 90% show as 100%\?/);
+  assertText(launch, /90% charge limit permanent/);
+  assertText(launch, /InControl app will show 100%/);
+  assertText(launch, /independent group of I-PACE owners/);
+  assertText(launch, /A fair deal for early owners/);
+  assertText(launch, /battery warranty expires/);
   assertText(launch, /legal counsel within the group to help test the process and options/);
   assertText(launch, /does not enrol you in legal action/);
   assertText(launch, /Free to join. Name and email only/);
@@ -46,14 +41,17 @@ test('launch homepage leads with recruitment and constructive resolution', funct
   assert.doesNotMatch(visibleText(launch), /State of Health|Submit Vehicle Data/);
 });
 
-test('launch homepage uses the structured Why now design, not the full-mode section', function () {
-  const launch = launchHomepage();
-  const whyStart = launch.indexOf('<!-- Launch Why now? -->');
-  const routeStart = launch.indexOf('<section class="section bg-muted">', whyStart);
-  const launchWhy = launch.slice(whyStart, routeStart);
-
-  assert.ok(whyStart > -1);
-  assert.ok(routeStart > whyStart);
+test('both homepage modes explain H572 and give buyers practical checks', function () {
+  const launchWhy = fs.readFileSync(path.join(__dirname, '../src/_includes/partials/h572.njk'), 'utf8');
+  assert.equal(homepage.split('include "partials/h572.njk"').length, 3);
+  assert.ok(launchHomepage().includes('include "partials/h572.njk"'));
+  assertText(launchWhy, /Model years 2019–2021/);
+  assertText(launchWhy, /Model year 2022 onwards/);
+  assertText(launchWhy, /150,000 miles.*90% to 80%.*300,000 miles/);
+  assertText(launchWhy, /Buying a used I-PACE.*VIN/);
+  assert.match(launchWhy, /gov.uk\/check-vehicle-recall/);
+  assert.match(launchWhy, /RCLRPT-26V067-4840.pdf#page=5/);
+  assert.match(launchWhy, /href="\/in-the-press\/"/);
   assert.match(launchWhy, /class="text-muted why-now__intro"/);
   assert.match(launchWhy, /class="two-column launch-why-grid"/);
   assert.equal((launchWhy.match(/class="why-item"/g) || []).length, 4);
