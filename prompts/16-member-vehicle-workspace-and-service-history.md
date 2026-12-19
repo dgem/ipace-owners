@@ -307,3 +307,74 @@ The private vehicle timeline includes an `executive-office-contact` record type.
 Service-history records include an optional JLR Client Care case reference whenever JLR assigns one. Validate the currently issued 10-digit `800` prefix format while keeping the field optional. Keep it with every service, fault, repair, recall and Executive Office entry so member history can be cross-referenced to JLR case records; include it in member and admin exports.
 
 - On the member account page, make the no-open-surveys notice dismissible with its own stable notification ID; keep open and upcoming survey notices separately keyed so new surveys can appear. Label the experiences callout “Share your experience”.
+
+## InControl and the H572 range comparison
+
+The separate `incontrol-journeys` rule in `MEMBER_FEATURE_ACCESS` defaults at deployment
+to `admin,early-adopter,member-experiences-preview`. The existing tester approval
+grants the last role. Volunteering alone grants no access. Refresh the sign-in token
+after approval or revocation. Public Stories access has no effect on the calculator.
+Keep the dashboard widget and admin report hidden until the feature response permits access.
+
+- Offer a collapsible comparison for the selected car on My Data. Read up to 30 CSV or JSON
+  files (20 MB combined and 100,000 journeys) in browser memory. Handle quoted separators,
+  escaped quotes, embedded newlines, UTF-8 BOM, semicolon decimal-comma exports and
+  tab separators. Never render imported text as HTML or include a real CSV in tests.
+- The seven-column export has no header. Ignore its ID and two addresses. Columns 2–5
+  are local start date, start time, end date and end time. Also recognise headered
+  Start/End date/time pairs or combined timestamps, Distance (miles) or Distance (km)
+  and optional Energy Used (kWh). Use day-first or ISO dates. Reject impossible dates,
+  nonpositive times and durations over 24 hours. Resolve columns independently of order.
+  Prefer date fields to standalone time headings. A blank distance needs estimation.
+  A nonempty invalid distance is a skipped row. Count skipped rows and deduplicate
+  across files by exact start/end, preferring available readings.
+- Require original full range and, only if distances are missing, long-term average
+  speed in mph or km/h. Estimate missing distances from elapsed hours times speed.
+  Optional consumption per 100 selected distance units estimates missing energy.
+  Keep measured and modelled energy distinct. Compute mean speed as total distance
+  divided by total elapsed hours. Use one canonical set of 0, 5, 20, 60 and 150+
+  mile lower edges converted to whole metres. Convert labels for km.
+- Ask about the first 90% limit, including H570 or H571. Accept all before, all after,
+  unknown, or split locally on the first affected calendar day. Compare each trip
+  and each start-day sum against 90% and 100% of the same original range. Count
+  newly affected (>90% through 100%) separately from already over range (>100%).
+  Never apply a second cut. Explain no actual charge history or stops can be inferred.
+- Preview locally. Only Save and contribute sends vehicleId and summary. Use a
+  version 1 numeric schema with unit mi/km, range, speed (zero when measured),
+  consumptionTenths and groups. Each period has days, extraDays, longDays, extraTrips,
+  longTrips and five ordered bands containing count, metres, seconds, energyWh,
+  energyCount and modelWh. No filenames, coordinates, geocoding, raw rows, individual
+  dates, change date or free text. Reject unknown fields and invalid counts, units,
+  periods or sizes. Recheck authenticated vehicle ownership and deletion in a
+  transaction for GET, POST and DELETE. Clear on vehicle deletion. Read saved
+  summaries on expansion and allow replacement and confirmed removal.
+- In the admin dashboard, combine per-car totals by period and distance source
+  (any assumed speed places that car in estimated). Count a car once per source.
+  No identifiers or individual inputs in the admin report. Keep aggregates private.
+  Test overlap, midnight, thresholds, metric units, privacy, malformed input,
+  authorisation and both responsive member and admin views with synthetic data.
+
+### App batches, portal archives and optional energy comparison
+
+- The app CSV includes up to 300 rows. Accept multiple files in the same picker.
+  Also handle saved portal JSON arrays using start/end DateInUserFormat and
+  TimeInUserFormat, tripDurationFormatted, tripDistance and distanceUnit,
+  tripAverageSpeed and speedUnit, averageEnergyConsumption and its unit, and
+  energyRegenerated in kWh. Ignore location, city, IDs and petrol efficiency.
+  Merge available measurements on overlapping start/end pairs. Never integrate
+  credentials, private portal requests, external geocoders or example personal data.
+- Convert app Efficiency and portal consumption in kWh/100 miles or kWh/100 km
+  to estimated energy using matching distance units. Keep direct kWh when available.
+  Do not deduct regeneration again. A zero consumption rate counts as unavailable.
+  Include regenWh and regenCount per band plus period counts slow, middle, fast
+  for reported mean speeds below 20, 20 to below 45 and 45+ mph. These counts
+  exclude unknown speeds. Admin totals use the same bands.
+- Use unnamed controls outside a form to prevent native GET submissions or URL leaks.
+  Validate in the browser before calculating. No navigation, save or network lookup
+  on file choice or preview. Offer a separate browser-only comparison for 100, 90,
+  80 and 72% starting limits. Set user-entered usable kWh when new, health and
+  reserve. Omit whole days if any leg lacks exported energy or a usable rate.
+  Show the available energy, days exceeding it, extra days and increase in summed
+  daily energy shortfall compared with 100%. Optional tariff difference times
+  that increase gives the modelled incremental cost without fees or charging losses.
+  Never persist these scenario results or controls.
