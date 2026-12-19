@@ -38,6 +38,7 @@ const expectedAdminDestinations = [
   '/admin/members/',
   '/admin/stats/',
   '/admin/member-stories/',
+  '/admin/press/',
   '/admin/outreach/',
   '/admin/email-campaigns/',
   '/admin/marketing-messages/',
@@ -403,11 +404,11 @@ async function checkAdminDashboard() {
   });
   await revealAdminState(page);
   await assertAdminBreadcrumb(page, 'Dashboard');
-  assert.equal(await page.locator('.admin-dashboard-grid .card').count(), 8);
-  assert.equal(await page.locator('.admin-dashboard-grid .admin-tool-logo svg').count(), 8);
-  assert.equal(await page.locator('.admin-dashboard-grid .btn--primary').count(), 8);
+  assert.equal(await page.locator('.admin-dashboard-grid .card').count(), 9);
+  assert.equal(await page.locator('.admin-dashboard-grid .admin-tool-logo svg').count(), 9);
+  assert.equal(await page.locator('.admin-dashboard-grid .btn--primary').count(), 9);
   assert.deepEqual(await page.locator('.admin-dashboard-grid .btn').allTextContents(), [
-    'Manage members', 'View statistics', 'Review experiences', 'Facebook Assistant', 'Registration Reminders', 'Mass Mailings', 'Instagram Campaigns', 'Member Surveys'
+    'Manage members', 'View statistics', 'Review experiences', 'Manage coverage', 'Facebook Assistant', 'Registration Reminders', 'Mass Mailings', 'Instagram Campaigns', 'Member Surveys'
   ]);
   assert.deepEqual(await page.locator('.admin-dashboard-grid a').evaluateAll((links) => links.map((link) => link.getAttribute('href'))), expectedAdminDestinations.slice(1));
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
@@ -1477,8 +1478,76 @@ async function checkSurveyInsights(viewport, suffix) {
   await page.close();
 }
 
+async function checkPress(viewport) {
+  const page = await browser.newPage({viewport});
+  const records = JSON.parse(fs.readFileSync('functions/firebase-go/press-seed.json', 'utf8')).map(r => ({ ...r, revision: 1 }));
+  const articles = records.filter(r => r.published);
+  await page.route('**/api/press', route => route.fulfill({json:{articles}}));
+  await page.route('**/api/member/features', route => route.fulfill({json:{features:{'owners-stories':true}}}));
+  await page.goto(baseURL + '/in-the-press/', {waitUntil:'networkidle'});
+  await page.locator('.cookie-notice').evaluateAll(nodes => nodes.forEach(node => {node.hidden = true;}));
+  await expect(page.locator('.press-card')).toHaveCount(7);
+  await page.screenshot({path:path.join(outputDir, 'press-public-' + viewport.width + '.png'),fullPage:true});
+  await page.locator('[data-filter="named"]').click();
+  await expect(page.locator('.press-card')).toHaveCount(3);
+  await page.locator('[data-search]').fill('Matt Allan');
+  await expect(page.locator('.press-card')).toHaveCount(1);
+  await expect(page.locator('.press-card')).not.toContainText('Not contacted');
+  let saved;
+  await page.route('**/api/admin/press', async route => {
+    const req = route.request();
+    assert.equal(req.headers().authorization, 'Bearer press-token');
+    if (req.method() === 'GET') return route.fulfill({json:{records}});
+    const payload = req.postDataJSON();
+    if (payload.action === 'analyse') {
+      assert.equal(payload.record.notes, undefined);
+      return route.fulfill({json:{title:'Drivers discuss range',publication:'Example News',summary:'Drivers discuss the charging limit.',author:'Example Author',mention:'named',date:'2026-12-19',contact:'https://example.org/contact',evidence:'I-PACE Owners Advocacy Group'}});
+    }
+    assert.equal(payload.extract, undefined);
+    saved = payload.record;
+    return route.fulfill({json:{...saved, revision:saved.revision+1}});
+  });
+  await page.goto(baseURL + '/admin/press/', {waitUntil:'networkidle'});
+  await revealAdminState(page);
+  await page.evaluate(() => {
+    window.ipaceGetIdentityToken = async () => 'press-token';
+    document.dispatchEvent(new CustomEvent('admin:data'));
+  });
+  await expect(page.locator('.press-row')).toHaveCount(10);
+  await page.screenshot({path:path.join(outputDir, 'press-admin-' + viewport.width + '.png'),fullPage:true});
+  await page.locator('[data-filter="draft"]').click();
+  await expect(page.locator('.press-row')).toHaveCount(3);
+  await page.locator('[data-add]').click();
+  const field = key => page.locator('[data-field="' + key + '"]');
+  await field('url').fill('https://example.org/article');
+  await field('notes').fill('Follow up with the news desk.');
+  await page.locator('[data-analyse]').click();
+  await expect(field('title')).toHaveValue('Drivers discuss range');
+  await expect(field('url')).toHaveJSProperty('readOnly',true);
+  await field('status').selectOption('Contacted');
+  await page.screenshot({path:path.join(outputDir, 'press-editor-' + viewport.width + '.png'),fullPage:true});
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+  await page.locator('[data-publish]').click();
+  await expect(page.locator('[data-count]')).toContainText('Published.');
+  assert.equal(saved.status,'Contacted');
+  assert.equal(saved.notes,'Follow up with the news desk.');
+  await page.locator('.press-row button').first().click();
+  await expect(field('url')).toHaveJSProperty('readOnly',true);
+  page.once('dialog', d => d.accept());
+  await page.locator('[data-private]').click();
+  await expect(page.locator('[data-count]')).toContainText('Draft saved.');
+  assert.equal(saved.published,false);
+  await page.close();
+}
+
 try {
-  if (process.env.VISUAL_FOCUS === 'member-progress') {
+  if (!process.env.VISUAL_FOCUS || process.env.VISUAL_FOCUS === 'press') {
+    await checkPress({width:1440,height:1000});
+    await checkPress({width:390,height:844});
+  }
+  if (process.env.VISUAL_FOCUS === 'press') {
+    console.log('Press checks passed');
+  } else if (process.env.VISUAL_FOCUS === 'member-progress') {
     await checkPublicContentPage('/updates/member-progress-november-2026/', 'What members asked us to do next', { width: 1440, height: 1000 }, 'member-progress-update-desktop.png');
     await checkPublicContentPage('/updates/member-progress-november-2026/', 'What members asked us to do next', { width: 390, height: 844 }, 'member-progress-update-mobile.png');
     console.log(`Focused member-progress visual checks passed; screenshots written to ${outputDir}`);
