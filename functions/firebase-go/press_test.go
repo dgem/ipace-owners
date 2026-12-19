@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"net/url"
 	"strings"
 	"testing"
@@ -146,5 +147,30 @@ func TestPressAnalysis(t *testing.T) {
 	result, err = analysePress(context.Background(), base.String(), source)
 	if err != nil || fetches != 1 || result.Mention != "unknown" || result.Contact != "" {
 		t.Fatal(result, err)
+	}
+}
+
+func TestPressPinnedRequest(t *testing.T) {
+	ips := []netip.Addr{netip.MustParseAddr("8.8.8.8")}
+	lookup := func(_ context.Context, network, name string) ([]netip.Addr, error) {
+		if network != "ip4" || name != "news.example." {
+			t.Fatalf("unexpected resolution %q %q", network, name)
+		}
+		return ips, nil
+	}
+	u, _ := url.Parse("https://news.example/item%2Fpress?id=5")
+	req, err := pressRequest(context.Background(), u, lookup)
+	if err != nil || req.URL.String() != "https://8.8.8.8/item%2Fpress?id=5" || req.Host != "news.example" {
+		t.Fatal(req, err)
+	}
+	ips = append(ips, netip.MustParseAddr("127.0.0.1"))
+	if _, err := pressRequest(context.Background(), u, lookup); err == nil {
+		t.Fatal("mixed destination accepted")
+	}
+	for _, location := range []string{"http://news.example/report", "https://localhost/", "https://news.example:444/", "https://name@news.example/"} {
+		next, _ := u.Parse(location)
+		if _, err := pressRequest(context.Background(), next, lookup); err == nil {
+			t.Error(location)
+		}
 	}
 }

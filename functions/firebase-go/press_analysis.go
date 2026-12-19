@@ -2,16 +2,17 @@ package ipace
 
 import (
 	"context"
+	"crypto/tls"
 	"errors"
 	"fmt"
 	"io"
+	"mime"
 	"net"
 	"net/http"
 	"net/netip"
 	"net/url"
 	"regexp"
 	"strings"
-	"syscall"
 	"time"
 
 	"golang.org/x/net/html"
@@ -24,7 +25,7 @@ var pressModel = requestSurveyInsightJSON
 var pressRead = fetchPress
 var errPressSource = errors.New("unavailable press source")
 
-// Validate the actual address the dialler selected, including after DNS changes.
+// Validate all DNS answers before choosing a destination.
 // IPv4-only avoids mapped/tunnel destinations. No proxy, cookies or credentials.
 func pressDestination(address string) bool {
 	host, port, e := net.SplitHostPort(address)
@@ -40,40 +41,80 @@ func pressDestination(address string) bool {
 	return true
 }
 
+// Pin each hop to a validated address. Use the publisher hostname only for
+// certificate verification, SNI and the HTTP Host header after resolution.
+func pressRequest(ctx context.Context, u *url.URL, lookup func(context.Context, string, string) ([]netip.Addr, error)) (*http.Request, error) {
+	if u == nil || pressURL(u.String()) == "" {
+		return nil, errPressSource
+	}
+	ips, err := lookup(ctx, "ip4", u.Hostname()+".")
+	if err != nil || len(ips) == 0 {
+		return nil, errPressSource
+	}
+	for _, ip := range ips {
+		if !pressDestination(net.JoinHostPort(ip.String(), "443")) {
+			return nil, errPressSource
+		}
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://"+ips[0].String()+"/", nil)
+	if err != nil {
+		return nil, err
+	}
+	req.Host = u.Hostname()
+	req.URL.Path, req.URL.RawPath, req.URL.RawQuery = u.Path, u.RawPath, u.RawQuery
+	req.Header.Set("User-Agent", "IPaceOwnersPress/1.0 (+https://ipace-owners.org/contact/)")
+	return req, nil
+}
+
 func fetchPress(ctx context.Context, raw string) (string, error) {
 	if raw == "" || pressURL(raw) != raw {
 		return "", errPressSource
 	}
-	dial := net.Dialer{Control: func(_, addr string, _ syscall.RawConn) error {
-		if !pressDestination(addr) {
-			return errPressSource
-		}
-		return nil
-	}}
-	transport := &http.Transport{DisableKeepAlives: true, MaxResponseHeaderBytes: 64 << 10, DialContext: func(ctx context.Context, _, addr string) (net.Conn, error) {
-		return dial.DialContext(ctx, "tcp4", addr)
-	}}
-	client := http.Client{Transport: transport, Timeout: 12 * time.Second, CheckRedirect: func(req *http.Request, via []*http.Request) error {
-		req.Header.Del("Referer")
-		if len(via) > 3 || pressURL(req.URL.String()) == "" {
-			return errPressSource
-		}
-		return nil
-	}}
-	req, err := http.NewRequestWithContext(ctx, "GET", raw, nil)
+	ctx, cancel := context.WithTimeout(ctx, 12*time.Second)
+	defer cancel()
+	u, err := url.Parse(raw)
 	if err != nil {
-		return "", err
-	}
-	req.Header.Set("User-Agent", "IPaceOwnersPress/1.0 (+https://ipace-owners.org/contact/)")
-	res, err := client.Do(req)
-	if err != nil {
-		return "", err
-	}
-	defer res.Body.Close()
-	if res.StatusCode != 200 || !strings.HasPrefix(strings.ToLower(res.Header.Get("Content-Type")), "text/html") {
 		return "", errPressSource
 	}
-	return pressText(res.Body, res.Request.URL)
+	for hop := 0; hop <= 3; hop++ {
+		req, err := pressRequest(ctx, u, net.DefaultResolver.LookupNetIP)
+		if err != nil {
+			return "", err
+		}
+		transport := &http.Transport{
+			DisableKeepAlives: true, MaxResponseHeaderBytes: 64 << 10,
+			TLSClientConfig: &tls.Config{ServerName: req.Host, MinVersion: tls.VersionTLS12},
+		}
+		// RoundTrip never follows redirects. Resolve each Location relative to
+		// the original publisher and repeat all URL and address checks.
+		res, err := transport.RoundTrip(req)
+		if err != nil {
+			return "", err
+		}
+		switch res.StatusCode {
+		case 301, 302, 303, 307, 308:
+			res.Body.Close()
+			location := res.Header.Get("Location")
+			if location == "" {
+				return "", errPressSource
+			}
+			u, err = u.Parse(location)
+			if err != nil {
+				return "", errPressSource
+			}
+		case 200:
+			defer res.Body.Close()
+			kind, _, err := mime.ParseMediaType(res.Header.Get("Content-Type"))
+			if err != nil || kind != "text/html" {
+				return "", errPressSource
+			}
+			return pressText(res.Body, u)
+		default:
+			res.Body.Close()
+			return "", errPressSource
+		}
+	}
+	return "", errPressSource
 }
 
 // Source material is transient. Ignore scripts, navigation, images and form controls.
