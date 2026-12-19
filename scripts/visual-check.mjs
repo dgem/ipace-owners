@@ -1485,7 +1485,15 @@ async function checkPress(viewport) {
   await page.route('**/api/press', route => route.fulfill({json:{articles}}));
   await page.route('**/api/member/features', route => route.fulfill({json:{features:{'owners-stories':true}}}));
   await page.goto(baseURL + '/in-the-press/', {waitUntil:'networkidle'});
-  await page.locator('.cookie-notice').evaluateAll(nodes => nodes.forEach(node => {node.hidden = true;}));
+  const notice = page.locator('[data-cookie-notice]');
+  await expect(notice).toBeVisible();
+  const copy = await notice.locator('.cookie-notice__content').boundingBox();
+  const actions = await notice.locator('.cookie-notice__actions').boundingBox();
+  assert(copy.y + copy.height <= actions.y, 'Cookie explanation must sit above the controls');
+  assert(await notice.evaluate(el => el.scrollWidth <= el.clientWidth));
+  await notice.screenshot({path: path.join(outputDir, 'cookie-notice-' + viewport.width + '.png')});
+  await notice.locator('[data-cookie-decline]').click();
+  await expect(notice).toBeHidden();
   await expect(page.locator('.press-card')).toHaveCount(7);
   await page.screenshot({path:path.join(outputDir, 'press-public-' + viewport.width + '.png'),fullPage:true});
   await page.locator('[data-filter="named"]').click();
