@@ -494,3 +494,5 @@ The 2 October JLR response update must direct members who contact the Executive 
 ## In the press
 
 Link In the press alongside Stories in navigation and the footer. Use the story card grid with publication, date, byline, headline, plain text summary, a mention label and a direct link to the source. Offer All, Mentions our group and Related reporting filters plus search. Generic mentions of owners do not count as naming the group.
+
+In All coverage, group matching reports from newest to oldest. Each group includes its newest publication date and the previous calendar day. Show direct mentions first, then related reporting, keeping newest first within each category. Single-category filters stay chronological.

@@ -1593,18 +1593,36 @@ async function checkSurveyInsights(viewport, suffix) {
 async function checkPress(viewport) {
   const page = await browser.newPage({viewport});
   const records = JSON.parse(fs.readFileSync('functions/firebase-go/press-seed.json', 'utf8')).map(r => ({ ...r, revision: 1 }));
-  const articles = records.filter(r => r.published);
+  const articles = records.filter(r => r.published)
+    .sort((a,b) => b.date.localeCompare(a.date) || a.publication.localeCompare(b.publication))
+    .map(({url,publication,title,date,author,summary,mention}) => ({url,publication,title,date,author,summary,mention}));
   await page.route('**/api/press', route => route.fulfill({json:{articles}}));
   await page.route('**/api/member/features', route => route.fulfill({json:{features:{'owners-stories':true}}}));
   await page.goto(baseURL + '/in-the-press/', {waitUntil:'networkidle'});
-  await page.locator('.cookie-notice').evaluateAll(nodes => nodes.forEach(node => {node.hidden = true;}));
+  const notice = page.locator('[data-cookie-notice]');
+  await expect(notice).toBeVisible();
+  const copy = await notice.locator('.cookie-notice__content').boundingBox();
+  const actions = await notice.locator('.cookie-notice__actions').boundingBox();
+  assert(copy.y + copy.height <= actions.y, 'Cookie explanation must sit above the controls');
+  assert(await notice.evaluate(el => el.scrollWidth <= el.clientWidth));
+  await notice.screenshot({path: path.join(outputDir, 'cookie-notice-' + viewport.width + '.png')});
+  await notice.locator('[data-cookie-decline]').click();
+  await expect(notice).toBeHidden();
   await expect(page.locator('.press-card')).toHaveCount(7);
+  await expect(page.locator('.press-card .press-meta strong')).toHaveText([
+    'Yahoo Autos · The Telegraph', 'EV Powered', 'The Fast Charge',
+    'EVXL', 'Motoring Chronicle', 'MotorQuant', 'kfz-betrieb'
+  ]);
   await page.screenshot({path:path.join(outputDir, 'press-public-' + viewport.width + '.png'),fullPage:true});
   await page.locator('[data-filter="named"]').click();
   await expect(page.locator('.press-card')).toHaveCount(3);
   await page.locator('[data-search]').fill('Matt Allan');
   await expect(page.locator('.press-card')).toHaveCount(1);
   await expect(page.locator('.press-card')).not.toContainText('Not contacted');
+  // A mention two days earlier must stay behind more recent related coverage.
+  articles.push({...articles[0], date:'2026-03-28', publication:'Older mention'});
+  await page.reload({waitUntil:'networkidle'});
+  await expect(page.locator('.press-card .press-meta strong').last()).toHaveText('Older mention');
   let saved;
   await page.route('**/api/admin/press', async route => {
     const req = route.request();

@@ -41,12 +41,31 @@
   function dateLabel(day) {
     return day ? new Date(day + 'T00:00:00Z').toLocaleDateString('en-GB', {day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}) : '';
   }
+  // The API supplies newest first. Anchor each group to its newest date so
+  // consecutive days cannot pull an entire week into one group.
+  function coverageOrder(articles) {
+    var ordered = [];
+    for (var start = 0; start < articles.length;) {
+      var cutoff = Date.parse(articles[start].date) - 86400000;
+      var end = start + 1;
+      while (end < articles.length && Date.parse(articles[end].date) >= cutoff) end++;
+      var group = articles.slice(start, end);
+      ['named', 'related'].forEach(function (category) {
+        group.forEach(function (article) {
+          if (article.mention === category) ordered.push(article);
+        });
+      });
+      start = end;
+    }
+    return ordered;
+  }
   function render() {
     var term = search.value.trim().toLowerCase();
     var visible = rows.filter(function (r) {
       var matches = filter === 'all' || (admin ? r.published === (filter === 'published') : r.mention === filter);
       return matches && [r.title,r.publication,r.author,r.summary,r.status,r.url].join(' ').toLowerCase().includes(term);
     });
+    if (!admin && filter === 'all') visible = coverageOrder(visible);
     list.replaceChildren();
     count.textContent = visible.length ? visible.length + (visible.length === 1 ? ' article' : ' articles') : 'No matching articles.';
     visible.forEach(function (row) {
