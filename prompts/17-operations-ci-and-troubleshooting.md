@@ -281,8 +281,7 @@ deploy needs a new qualifying workflow event after the workflow change.
 - Deploy sequence matters:
   1. Build the site with staging Firebase web config.
   2. Deploy the Firebase Hosting preview channel and extract its generated URL.
-  3. Add that preview hostname to Firebase Auth authorized domains, replacing stale PR
-     preview domains while preserving permanent domains. The Identity Platform OpenTofu resource
+  3. Add that preview hostname to Firebase Auth authorized domains, retaining previously authorised, unexpired PR channels and permanent domains. Use the same verified preview origins for staging story upload CORS. The Identity Platform OpenTofu resource
      must ignore subsequent `authorized_domains` drift: an infrastructure apply after this step
      must never remove the active preview hostname and break magic-link continuations.
   4. Detect whether backend-related files changed.
@@ -635,3 +634,9 @@ after approval or revocation. Public Stories access has no effect on the calcula
 The environment writer supplies this default for legacy configurations without the key.
 Preserve explicit overrides including `off`. Verify ordinary members see no calculator
 and get 404 on the journey API. Only enabled admins can load totals.
+
+## Concurrent staging previews
+
+Keep the staging deploy job serialised. For both Hosting passes use a staging-only copy of the Hosting config with `pinTag` on the Gen 2 Api rewrite. Refresh after deploying functions so a later PR cannot silently replace the API behind a pinned preview. Older unpinned channels need a redeploy for isolation. The shared database, Auth and storage still belong to staging.
+
+Disable implicit Firebase CLI domain sync on preview deployment. The authorisation script reads every page of Hosting channels, checks the current URL against an unexpired project PR channel, retains other already-authorised live previews and removes stale PR hosts. Keep permanent domains. Feed this same preview set to story upload CORS. If a sign-in request returns 200 without mail, check the staging handoff logs for UNAUTHORIZED_DOMAIN. Never log the email link. Verify concurrent previews after deployment with a previously active hostname and a new one.
