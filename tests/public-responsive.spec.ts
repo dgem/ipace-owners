@@ -9,7 +9,8 @@ async function expectNoHorizontalOverflow(page: Page) {
 test('the homepage navigation is usable without horizontal overflow', async ({ page }, testInfo) => {
   await page.goto('/');
 
-  await expect(page.getByRole('heading', { name: /owners working together for fair outcomes/i })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Why will 90% show as 100%/i })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Buying a used I-PACE?' })).toBeVisible();
   await expectNoHorizontalOverflow(page);
 
   if (testInfo.project.name.includes('mobile')) {

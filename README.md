@@ -4,6 +4,8 @@ An independent advocacy group for Jaguar I-PACE owners affected by traction batt
 H441/H448 and H57x recall or customer-notice work, battery degradation, and warranty
 uncertainty.
 
+See the [data map and Mermaid diagrams](doc/README.md) for collected fields, access, sharing and deletion.
+
 **Website:** [ipace-owners.org](https://ipace-owners.org) (live since 17 July 2026)
 
 ---
@@ -226,6 +228,7 @@ src/
       member-stories.js   # Member experience editor, evidence links and private-media submission
       story-renderer.js    # Shared public and editor story rendering
       public-member-stories.js # Published story rendering and consented impact events
+      press.js            # Public press coverage and admin editor
       admin-member-stories.js # Admin editorial, AI analysis and publication workflow
       admin-member-search.js # Server-backed member lookup
       multistep-form.js  # Multi-step form controller
@@ -993,6 +996,7 @@ the deployment value to enable lookup; without it, manual entry works.
 - `member-stories.js` — member story drafts, linked evidence, consent and private media uploads
 - `story-renderer.js` — shared safe Markdown and media rendering for published stories and editor previews
 - `public-member-stories.js` — published stories and consented impact measurement
+- `press.js` — public press coverage and private editorial and outreach tools
 - `admin-member-stories.js` — admin editing, manual AI analysis, approval and publication
 - `admin-member-search.js` — server-backed member search by identity, vehicle and preferences
 - `admin-feature-testers.js` — administrator approval of opted-in preview testers
@@ -1177,3 +1181,61 @@ charts and frozen headers are preserved; the security audit remains enabled.
 The mocked story upload browser test runs with `npm run test:e2e:stories` after installing the Playwright Chromium browser. It exercises the editor and upload API handoff without using a member account.
 
 Members can soft-delete an experience after typing DELETE. Deleted experiences are hidden from member lists, exports and public output; administrators can inspect them with the deleted status filter and can soft-delete stories after confirmation.
+
+## InControl journey impact
+
+The separate `incontrol-journeys` rule in `MEMBER_FEATURE_ACCESS` defaults at deployment
+to `admin,early-adopter,member-experiences-preview`. The existing tester approval
+grants the last role. Volunteering alone grants no access. Refresh the sign-in token
+after approval or revocation. Public Stories access has no effect on the calculator.
+
+Under My Data, choose a vehicle and expand the 90% comparison. `journey-analysis.js`
+combines app CSV batches (up to 300 records each), previously downloaded InControl
+JSON arrays and the seven-column InControl format (ID, start date/time, end date/time, two addresses)
+locally. That format has no distance or energy measurements. Supply an average speed
+for distance estimates and optionally a consumption figure for missing kWh. Headered
+exports can provide Start Date, Start Time, End Date, End Time, Distance (km) or
+Distance (miles), and Energy Used (kWh). Dates are day first or ISO. Use 24-hour times.
+Combine files in one selection to deduplicate matching start/end pairs. Use all files
+again when replacing a contribution. No Jaguar credentials or API access are needed.
+The app’s Efficiency field and the portal’s averageEnergyConsumption represent
+kWh per 100 miles or km. Multiply by distance in the matching unit and divide by
+100. Report regeneration separately. Summaries include recorded trip speed counts
+below 20, from 20 to below 45 and at least 45 mph, with equivalent metric labels.
+
+The optional energy comparison stays in the browser. For each day with complete
+energy data, compare estimated demand against usable capacity when new × battery
+health × (starting charge limit less arrival reserve). Compare 90%, 80% and 72%
+with 100%. Energy above the available amount is a theoretical shortfall.
+Extra cost uses the increase in shortfall times the public minus home price.
+It cannot identify stops or actual tariff costs. Pricing and battery scenario inputs
+are never submitted.
+
+`journey-widget.js` compares each trip and each start day's total against the original
+range and 90% of that same range, even for cars already limited. Days between the two
+thresholds might need extra charging under a full-start, no-top-up scenario. These are
+estimates. The file cannot establish actual charge levels or stops. Trip durations use
+the exported local clock times and can be affected by clock changes.
+
+Only an explicit save posts a bounded numeric summary to `/api/member/journeys`.
+GET and DELETE take `vehicleId`. All methods verify ownership. Re-import replaces
+`journeySummaries/{vehicleId}`. No journey rows, coordinates, address lookups, CSV files
+or precise dates are persisted. The admin dashboard loads `GET /api/admin/journeys`
+on demand. Compare measured and estimated distance groups separately. Counts are per
+car and period, not unique people. See prompt 16 for schema and calculation details.
+
+## In the press
+
+Anonymous visitors can search /in-the-press/ and filter published coverage by explicit group mentions or related reporting. GET `/api/press` returns only the article URL, headline, publication, date, author, summary and mention category, newest first.
+
+At /admin/press/ administrators can add HTTPS links, request an AI draft, review the source, edit details, publish or withdraw coverage and record outreach. The existing Api function verifies admin access for GET and POST `/api/admin/press`. Firestore `pressReferences` overrides the embedded defaults in `functions/firebase-go/press-seed.json`. Keep drafts, contact details, outreach status and outcome notes private.
+
+Offer manual entry when a site blocks access. For the analyse action fetch only HTTPS HTML with bounded time, size and redirects. Reject non-public IPv4 answers and pin each HTTPS request to a checked address, repeating validation after redirects. Verify TLS against the publisher hostname. Alternatively accept a supplied excerpt. Use the existing Vertex AI configuration for structured suggestions. Treat source text as untrusted, check contact and mention evidence against it and let an administrator review before saving. Never store source text or send outreach automatically.
+
+In All coverage, group matching reports from newest to oldest. Each group includes its newest publication date and the previous calendar day. Show direct mentions first, then related reporting, keeping newest first within each category. Single-category filters stay chronological.
+
+## Concurrent staging previews
+
+Keep the staging deploy job serialised. For both Hosting passes use a staging-only copy of the Hosting config with `pinTag` on the Gen 2 Api rewrite. Refresh after deploying functions so a later PR cannot silently replace the API behind a pinned preview. Older unpinned channels need a redeploy for isolation. The shared database, Auth and storage still belong to staging.
+
+Disable implicit Firebase CLI domain sync on preview deployment. The authorisation script reads every page of Hosting channels, checks the current URL against an unexpired project PR channel, retains other already-authorised live previews and removes stale PR hosts. Keep permanent domains. Feed this same preview set to story upload CORS. If a sign-in request returns 200 without mail, check the staging handoff logs for UNAUTHORIZED_DOMAIN. Never log the email link. Verify concurrent previews after deployment with a previously active hostname and a new one.

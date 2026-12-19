@@ -30,6 +30,14 @@ Depending on what you choose to provide, we may collect:
   an administrator's separate identity-verification decision.
 - Vehicle registration, country, model year, mileage, ownership dates, and the final six
   characters of a VIN.
+- Optional InControl summaries linked to your vehicle. If you choose **Save and contribute**,
+  we keep counts and totals for driving days, trips, distance, time and energy by distance
+  band and charge-limit period, including regenerated energy, speed bands, your range,
+  units and any speed or energy assumptions. Battery scenario settings and prices stay local.
+  Admins can compare group totals to estimate the impact of a reduced range. Your CSV or JSON files, GPS
+  coordinates, addresses, individual journey dates and times, and changeover date stay on
+  your device. You can replace or remove the saved summary under My Data. Deleting the
+  vehicle removes its summary too.
 - Battery State of Health readings, measurement dates, mileage, and source.
 - Service, fault, repair, recall, and inspection records, including notes, campaigns,
   status, service-provider name and postcode, fix duration, courtesy vehicle information,
@@ -89,6 +97,10 @@ identifying details. AI classifications do not determine any member's rights or 
 
 We do not use your information for solely automated decisions or profiling that produces
 legal or similarly significant effects.
+
+### Press coverage
+
+We publish links, bylines and summaries of relevant reporting. We keep professional contact details and outreach notes in the admin workspace. When an administrator requests an AI draft, Google Vertex AI processes the article text or a supplied excerpt. We do not save the source text in the press register.
 
 ## Who processes or receives data
 

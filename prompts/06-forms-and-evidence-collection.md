@@ -236,3 +236,12 @@ future summary of entered information.
 - Keyboard-test next, previous, validation, and final placeholder result.
 - Specifically test progressing past the second step of the Join form.
 - Confirm required fields have accessible error messages.
+
+## Journey comparison
+
+Use the local CSV preview and explicit per-vehicle save in prompt 16. Do not submit
+the file input, per-trip data or date of the first limit. Explain the optional
+contribution, estimates, group reporting and removal in the form and privacy notice.
+
+Allow multi-file app CSV and saved portal JSON import through unnamed controls outside
+a native form. The optional energy comparison, price inputs and reserve stay local.
